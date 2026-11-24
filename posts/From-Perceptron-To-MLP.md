@@ -10,7 +10,7 @@ katex: true
 
 # 感知机
 
-## 感知机的结构
+## 模型结构
 
 **感知机（Perceptron）** 是最基础的线性二分类单元：对输入特征做加权求和加偏置得到预激活 $z$，再经阶跃阈值函数输出 $0$ 或 $1$。设输入维数为 $n$，输入特征向量为 $\boldsymbol{x}=(x_1,\dots,x_n)^{\top}$，权重向量为 $\boldsymbol{w}=(w_1,\dots,w_n)^{\top}$，偏置为 $b$，输出为 $a$：
 
@@ -20,7 +20,7 @@ $$
 
 方程 $\boldsymbol{w}^{\top}\boldsymbol{x} + b = 0$ 在输入空间定义了一个**超平面**（二维平面下即一条直线），将空间切为 $z \ge 0$ 与 $z < 0$ 两个半空间，决定样本归类。
 
-## 学习规则与收敛条件
+## 参数更新
 
 感知机在预测正确时不改动参数，仅当样本分类错误时沿修正方向推挪超平面。记样本真实标签为 $y \in \{0, 1\}$、感知机预测为 $\hat{y} \in \{0, 1\}$、固定学习率为 $\eta > 0$，更新规则写为：
 
@@ -33,7 +33,7 @@ $$
 > [!note] 线性可分与收敛定理
 > 若存在 $(\boldsymbol{w}, b)$ 使全部正类满足 $\boldsymbol{w}^{\top}\boldsymbol{x}+b > 0$ 且全部负类满足 $\boldsymbol{w}^{\top}\boldsymbol{x}+b < 0$（即所有样本严格落在超平面两侧、无一点落在边界上），称为**严格线性可分**。有限数据集在严格线性可分与正恒定学习率条件下反复遍历时，感知机误分类更新次数存在上界，必在有限步内停止；非线性可分时该规则永不收敛。
 
-## 单层感知机的局限：XOR
+## 异或问题
 
 异或（XOR）逻辑将二维平面上的四个顶点按对角线分为两类，真值表如下：
 
@@ -44,7 +44,7 @@ $$
 | 0 | 1 | 1 |
 | 1 | 1 | 0 |
 
-### 线性不可分的代数证明
+### 代数证明
 
 把四点代入感知机分类规则（$z \ge 0$ 判为 1、$z < 0$ 判为 0），要求权重 $w_1, w_2$ 与偏置 $b$ 同时满足四个不等式：
 
@@ -81,7 +81,7 @@ $$
 
 ## 为什么不能只堆仿射层
 
-若去掉隐藏层的非线性激活函数（如 $\operatorname{step}$ 或 ReLU），只串联多层仿射变换，设输入向量为 $\boldsymbol{x}$，三层权重矩阵与偏置向量分别为 $\mathbf{W}_1, \mathbf{W}_2, \mathbf{W}_3$ 与 $\boldsymbol{b}_1, \boldsymbol{b}_2, \boldsymbol{b}_3$，则最终输出 $\boldsymbol{y}$ 仍坍缩为一次仿射映射（其中等效权重 $\mathbf{W}' = \mathbf{W}_3\mathbf{W}_2\mathbf{W}_1$，等效偏置 $\boldsymbol{b}' = \mathbf{W}_3\mathbf{W}_2\boldsymbol{b}_1 + \mathbf{W}_3\boldsymbol{b}_2 + \boldsymbol{b}_3$）：
+若去掉隐藏层的非线性激活函数（如 $\operatorname{step}$ 或 ReLU），只串联多层仿射变换，设输入向量为 $\boldsymbol{x}$，三层权重矩阵与偏置向量分别为 $\mathbf{W}_1, \mathbf{W}_2, \mathbf{W}_3$ 与 $\boldsymbol{b}_1, \boldsymbol{b}_2, \boldsymbol{b}_3$，则最终输出 $\boldsymbol{y}$ 仍退化为一次仿射映射（其中等效权重 $\mathbf{W}' = \mathbf{W}_3\mathbf{W}_2\mathbf{W}_1$，等效偏置 $\boldsymbol{b}' = \mathbf{W}_3\mathbf{W}_2\boldsymbol{b}_1 + \mathbf{W}_3\boldsymbol{b}_2 + \boldsymbol{b}_3$）：
 
 $$
 \boldsymbol{y} = \mathbf{W}_3\left(\mathbf{W}_2\left(\mathbf{W}_1 \boldsymbol{x} + \boldsymbol{b}_1\right) + \boldsymbol{b}_2\right) + \boldsymbol{b}_3 = (\mathbf{W}_3\mathbf{W}_2\mathbf{W}_1)\,\boldsymbol{x} + (\mathbf{W}_3\mathbf{W}_2 \boldsymbol{b}_1 + \mathbf{W}_3 \boldsymbol{b}_2 + \boldsymbol{b}_3) = \mathbf{W}' \boldsymbol{x} + \boldsymbol{b}'
@@ -89,7 +89,7 @@ $$
 
 无论串联多少层纯粹的线性层，本质仍只能画一个超平面，且映射矩阵的秩受限于全网最窄层的宽度。**深度的非线性表达能力完全源自层间激活函数，而不来自堆叠层数本身。**
 
-# 表达能力与可训练性
+# 万能逼近定理
 
 **万能逼近定理**证明：在紧集上，一个足够宽的单隐藏层网络（激活函数采用两端极限为 0 与 1 的连续 sigmoidal 函数，输出层取线性组合）可以以任意精度一致逼近任意连续函数（[Cybenko](https://doi.org/10.1007/BF02551274)；多项式激活不在保证之列）。
 

@@ -43,7 +43,7 @@ $$
 $$
 
 > [!important] 拼接之后为何还要右乘 $\mathbf{W}_O$
-> `Concat` 只是把 $h$ 个头的输出首尾拼成一条向量，彼此信息仍隔离在各自区间；右乘 $\mathbf{W}_O$ 时，输出的每一维都由拼接长向量与 $\mathbf{W}_O$ 对应整列做点积，使全部 Head 的子空间信息得以跨头融合。同时输入输出同为 $N\times d_{\text{model}}$，直接适配 [[Residual-Networks#残差写法与直接路径|残差连接]] 与 [[Norm#LayerNorm|LayerNorm]]。
+> `Concat` 只是把 $h$ 个头的输出首尾拼成一条向量，彼此信息仍隔离在各自区间；右乘 $\mathbf{W}_O$ 时，输出的每一维都由拼接长向量与 $\mathbf{W}_O$ 对应整列做点积，使全部 Head 的子空间信息得以跨头融合。同时输入输出同为 $N\times d_{\text{model}}$，直接适配 [[Residual-Networks#残差连接|残差连接]] 与 [[Norm#LayerNorm|LayerNorm]]。
 
 对批次大小 $B$、序列长 $N$ 的输入张量，全过程形状流转如下：
 
@@ -51,9 +51,9 @@ $$
 (B,N,d_{\text{model}})\xrightarrow{\text{投影并拆头}}(B,N,h,d_k)\xrightarrow{\text{转置}}(B,h,N,d_k)\xrightarrow{\text{注意力}}(B,h,N,d_v)\xrightarrow{\text{转置并拼接}}(B,N,hd_v)\xrightarrow{\mathbf{W}_O}(B,N,d_{\text{model}})
 $$
 
-# MQA、GQA 与 MLA（KV Cache 的结构优化）
+# KV 缓存压缩
 
-标准 MHA 中查询头数 $h_q$ 与键、值头数 $h_{kv}$ 相等。在大模型自回归 Decode 阶段，每生成 $1$ 个新 Token 都必须读出全部历史 KV 缓存，使显存容量与访存带宽成为核心瓶颈。现代架构通过共享或低秩压缩减少 KV 头数（与 [[vLLM]] 中的键值头数 $H$ 对应）：
+标准 MHA 中查询头数 $h_q$ 与键、值头数 $h_{kv}$ 相等。在大模型自回归 Decode 阶段，每生成 $1$ 个新 Token 都必须读出全部历史 [[Attention-In-Transformer#KV Cache|KV 缓存]]，使显存容量与访存带宽成为核心瓶颈。现代架构通过共享或低秩压缩减少 KV 头数（与 [[vLLM]] 中的键值头数 $H$ 对应）：
 
 - **MQA（Multi-Query Attention）**：全部 $h_q$ 个查询头共用 $1$ 套键与值（$h_{kv} = 1$），KV 显存降至 $1/h_q$，但表现精度略有下降。
 - **GQA（Grouped-Query Attention）**：将查询头划为 $g$ 组共享 $g$ 套键值（$h_{kv}=g$，如 LLaMA-3、Qwen 采用），在精度接近 MHA 的同时将 KV 缓存压缩至 $g/h_q$。

@@ -8,13 +8,13 @@ date: 2026-10-08 16:49:56
 katex: true
 ---
 
-# 为什么需要梯度下降
+# 迭代优化动机
 
 **梯度下降（Gradient Descent）** 是面向无闭式解可微目标 $\min_{\boldsymbol{\theta}} L(\boldsymbol{\theta})$ 的通用一阶迭代优化方法（$\boldsymbol{\theta}$ 为参数向量，$L$ 为损失函数）。面对海量样本、高维特征或深度网络非凸地形，直接求逆解解析式（如 [[Linear-Regression#正规方程|正规方程]]）不再现实，工程转而按「前向算损失 → 反向求梯度 → 负梯度更新 → 重复」四步循环逐轮压低损失。
 
 ![[../assets/gradient-descent-training-loop.svg]]
 
-# 梯度计算与迭代更新
+# 基本更新规则
 
 损失对各参数偏导组成的向量 $\nabla L$ 指向损失上升最快的方向。沿用 [[Linear-Regression|线性回归]] MSE 记号（样本数 $n$、特征数 $d$、设计矩阵 $\mathbf{X}\in\mathbb{R}^{n\times d}$、标签 $\boldsymbol{y}\in\mathbb{R}^n$、权重 $\boldsymbol{\theta}\in\mathbb{R}^d$、偏置标量 $b$、全 1 向量 $\boldsymbol{1}\in\mathbb{R}^n$、残差 $\boldsymbol{r}=\mathbf{X}\boldsymbol{\theta}+b\boldsymbol{1}-\boldsymbol{y}$），记第 $i$ 个样本输入为 $\boldsymbol{x}_i$、残差为 $r_i$，则以学习率 $\eta > 0$ 同步执行更新：
 
@@ -27,7 +27,7 @@ $$
 
 [html-card height=720 step=80](../assets/gradient-descent-surface.html)
 
-## 学习率与迭代骨架
+## 学习率
 
 **学习率 $\eta$** 决定每步更新幅度的全局比例：过小则平缓区推进缓慢，过大则在陡坡来回震荡甚至数值发散。实践中常按训练进度动态调整步长，详情见 [[Learning-Rate-Schedule|学习率调度]]。
 
@@ -50,7 +50,7 @@ for t = 1 to T_max:
 > [!important] 一阶停止条件只是必要条件
 > $\lVert\nabla L(\boldsymbol{\theta},b)\rVert_2 < \varepsilon$ 仅说明一阶导趋零，在非凸损失中不能区分局部极小与鞍点；设置最大步数 $T_{\max}$ 用于封顶计算预算。
 
-## 批大小：BGD、SGD 与 Mini-batch
+## 批量规模
 
 批大小（Batch Size）决定单步梯度噪声水平与硬件并行效率，更改批大小时通常需联动调整学习率：
 
@@ -60,11 +60,11 @@ for t = 1 to T_max:
 | 单样本随机梯度（SGD） | $1$ | 单步极轻但方差大，极小点附近剧烈抖动 |
 | 小批量梯度下降（Mini-batch） | 批量 $B$（如 $32, 64$） | 方差可控且充分调用矩阵并行，是深度学习默认骨架 |
 
-# 优化器的演化
+# 优化器演进
 
 标准小批量 SGD 对所有参数共用同一标量学习率，遇到狭长山谷地形时容易在陡轴来回折返、在缓轴推进龟速。现代一阶优化器沿两条主线改良：引入**方向惯性**与引入**逐参数尺度缩放**（下文记当前步梯度为 $\boldsymbol{g}$，$\odot$ 表示逐元素乘，$\delta$ 为防除零小常数）。
 
-## Momentum（修方向）
+## Momentum
 
 ![[../assets/gradient-descent-optimizer-momentum.svg]]
 
@@ -77,7 +77,7 @@ $$
 
 反复震荡维上的正负梯度相互抵消，持续一致维上不断累加提速，还能靠惯性滑过平坦区；带 `momentum=0.9` 的小批量 SGD 至今仍是视觉卷积网络（如 ResNet）经典标配。
 
-## AdaGrad 与 RMSProp（修逐参数尺度）
+## AdaGrad
 
 ![[../assets/gradient-descent-optimizer-adagrad.svg]]
 
@@ -88,6 +88,8 @@ $$
 \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta \frac{\boldsymbol{g}}{\sqrt{\boldsymbol{s}} + \delta}
 $$
 
+## RMSProp
+
 **RMSProp** 改用指数滑动平均（衰减率 $\beta_2\in[0,1)$ 常取 $0.9$）让 $\boldsymbol{s}$ 只反映近期梯度尺度，消除单调衰减缺陷：
 
 ![[../assets/gradient-descent-optimizer-rmsprop.svg]]
@@ -97,7 +99,7 @@ $$
 \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta \frac{\boldsymbol{g}}{\sqrt{\boldsymbol{s}} + \delta}
 $$
 
-## Adam 与 AdamW（双旋钮合体与解耦）
+## Adam
 
 ![[../assets/gradient-descent-optimizer-adam.svg]]
 
@@ -114,13 +116,15 @@ $$
 \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta \frac{\hat{\boldsymbol{m}}}{\sqrt{\hat{\boldsymbol{s}}} + \delta}
 $$
 
-当加入权重衰减（系数 $\lambda$）时，若直接将 L2 项写进损失，惩罚会被分母 $\sqrt{\hat{\boldsymbol{s}}}$ 扭曲放缩；**AdamW** 将权重衰减从梯度通道完全解耦直接作用在 $\boldsymbol{\theta}$ 上（见 [[Regularization#自适应优化器中的解耦：AdamW|AdamW 与权重衰减解耦]]），成为 Transformer 与大模型默认标准：
+## AdamW
+
+当加入权重衰减（系数 $\lambda$）时，若直接将 L2 项写进损失，惩罚会被分母 $\sqrt{\hat{\boldsymbol{s}}}$ 扭曲放缩；**AdamW** 将权重衰减与自适应梯度通道分开直接作用在 $\boldsymbol{\theta}$ 上（见 [[Regularization#AdamW 解耦|AdamW 与权重衰减解耦]]），成为 Transformer 与大模型默认标准：
 
 $$
 \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta \left(\frac{\hat{\boldsymbol{m}}}{\sqrt{\hat{\boldsymbol{s}}} + \delta} + \lambda \boldsymbol{\theta}\right)
 $$
 
-## Muon（矩阵正交化视角）
+## Muon
 
 **Muon** 不再把权重看作独立标量，而是面向二维线性层权重矩阵 $\mathbf{W}$ 直接在矩阵空间做更新：对矩阵动量 $\mathbf{M}$ 施加 Newton-Schulz 近似正交化算子 $\operatorname{orth}(\cdot)$，把各奇异方向步长拉齐避免少数极大奇异值垄断更新；一维偏置、嵌入与归一化参数仍配 AdamW：
 

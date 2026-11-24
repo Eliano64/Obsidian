@@ -8,7 +8,7 @@ date: 2026-11-22 22:09:57
 katex: true
 ---
 
-# 为什么需要学习率调度
+# 固定步长的局限
 
 **学习率调度（Learning Rate Schedule）** 将原本恒定的全局学习率替换为随训练步数 $t$ 动态变化的函数 $\eta_t$：初期参数随机须稳步热身，中期放大步长加速穿越平缓坡面，后期收小步长在谷底精细收敛。下表展示了在两层 MLP（`784→128→10`）训练 5 个 epoch 时改变固定学习率的典型现象：
 
@@ -19,15 +19,15 @@ katex: true
 | $0.1$ | 平稳快速下降，处于最优区间 | $0.07$ | 约 97% |
 | $10^{-5}$ | 单步位移微乎其微，几乎停滞 | $2.31$ | 约 15% |
 
-## 调度与自适应优化器
+## 全局步长因子
 
-即使使用 [[Gradient-Descent#Adam 与 AdamW（双旋钮合体与解耦）|Adam / AdamW]]，二阶矩分母调整的也只是**各参数间的相对步长比例**，全局乘子 $\eta_t$（设第 $t$ 步参数为 $\boldsymbol{\theta}_t$，偏差修正矩为 $\hat{\boldsymbol{m}}_t, \hat{\boldsymbol{s}}_t$，$\delta$ 为防除零小常数）仍完全受外部调度控制：
+即使使用 [[Gradient-Descent#AdamW|Adam / AdamW]]，二阶矩分母调整的也只是**各参数间的相对步长比例**，全局乘子 $\eta_t$（设第 $t$ 步参数为 $\boldsymbol{\theta}_t$，偏差修正矩为 $\hat{\boldsymbol{m}}_t, \hat{\boldsymbol{s}}_t$，$\delta$ 为防除零小常数）仍完全受外部调度控制：
 
 $$
 \boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \eta_t \cdot \frac{\hat{\boldsymbol{m}}_t}{\sqrt{\hat{\boldsymbol{s}}_t} + \delta}
 $$
 
-# 线性预热（Warmup）
+# 线性预热
 
 在训练最初若干步（尤其是 Adam / AdamW 初期），二阶矩滑动平均样本数极少、分母开方后方差极大，直接采用峰值步长极易引起步长过冲发散。**线性预热**让学习率在前 $T_{\text{warmup}}$ 步从接近 0 线性升温至峰值 $\eta_{\max}$：
 
@@ -42,7 +42,7 @@ $$
 | 直接采用 $0.02$ | $17.73$ | 91.75% |
 | 加入 200 步线性预热 | $2.30$ | 94.74% |
 
-## PyTorch 预热写法
+## 代码实现
 
 使用 `LinearLR` 通过非零 `start_factor` 控制起步倍率并在到达 `total_iters` 后精准衔接主峰值：
 
@@ -54,11 +54,11 @@ warmup_scheduler = LinearLR(
 )
 ```
 
-# 主流调度策略
+# 衰减策略
 
-预热完成后按训练预算、数据延续性与验证指标形态，主要分为五类策略：
+预热完成后按训练预算、数据延续性与验证指标形态，主要分为以下策略：
 
-## 余弦退火（Cosine Annealing）
+## 余弦退火
 
 沿半周期余弦曲线将学习率从峰值 $\eta_{\max}$ 平滑衰减至下界 $\eta_{\min}$（$T$ 为衰减总步数），呈「前平、中陡、后缓」分布减少步长跳变：
 
@@ -77,7 +77,7 @@ for epoch in range(100):
     scheduler.step()
 ```
 
-## 预热-恒定-衰减（WSD）
+## 三阶段调度
 
 标准余弦退火开训前须锁死总步数 $T$，不便于中途追加语料续训。现代大模型预训练广泛改用 **WSD（Warmup-Stable-Decay）** 三阶段调度：
 
@@ -85,14 +85,15 @@ for epoch in range(100):
 2. **Stable**：长期维持高稳态学习率持续训练；任意中间检查点均可无缝延长语料步数直接续训。
 3. **Decay**：仅在全部训练尾声（如最后 10% 步数）快速退火至近零完成精调收口。
 
-## 阶梯与指数衰减
+## 阶梯衰减
 
-记初始学习率为 $\eta_0$、衰减系数为 $\gamma\in(0,1)$：
+设初始学习率为 $\eta_0$、衰减系数为 $\gamma\in(0,1)$：每满 $T_{\text{step}}$ 步乘 $\gamma$（$\eta_t=\eta_0\gamma^{\lfloor t/T_{\text{step}}\rfloor}$），或每越过预设节点 $\{m_1,\dots,m_N\}$ 时衰减（记越过节点数 $c=\sum_{i=1}^N \mathbf{1}_{\{t\ge m_i\}}$ 则 $\eta_t=\eta_0\gamma^c$），简单但需人工定死节点。
 
-- **阶梯衰减（Step / MultiStep）**：每满 $T_{\text{step}}$ 步乘 $\gamma$（$\eta_t=\eta_0\gamma^{\lfloor t/T_{\text{step}}\rfloor}$），或每越过预设节点 $\{m_1,\dots,m_N\}$ 时衰减（记越过节点数 $c=\sum_{i=1}^N \mathbf{1}_{\{t\ge m_i\}}$ 则 $\eta_t=\eta_0\gamma^c$），简单但需人工定死节点。
-- **指数衰减（Exponential）**：每步固定乘系数 $\eta_t = \eta_0 \gamma^t$。对 $\gamma$ 极敏感（如 $0.99^{1000}\approx 4\times 10^{-5}$ 而 $0.999^{1000}\approx 0.37$）。
+## 指数衰减
 
-## 按验证集反馈：ReduceLROnPlateau
+每步固定乘系数 $\eta_t = \eta_0 \gamma^t$（$\gamma\in(0,1)$），对衰减底数极其敏感（如 $0.99^{1000}\approx 4\times 10^{-5}$ 而 $0.999^{1000}\approx 0.37$）。
+
+## 平台期衰减
 
 当收敛所需轮数未知或训练易进平台期时，可监控验证指标在连续 `patience` 轮不下降后自动缩减学习率：
 
@@ -106,7 +107,7 @@ for epoch in range(100):
     scheduler.step(val_loss)  # 显式传入验证指标，连续 5 轮未降减半学习率
 ```
 
-## 单周期调度：OneCycleLR
+## 单周期调度
 
 `OneCycleLR` 按 **batch** 粒度执行，在前 `pct_start` 段将学习率升至 `max_lr` 随后余弦退火，同时使动量与学习率反向联动（学习率升时动量降），适合固定预算下的紧凑模型快训：
 
@@ -121,7 +122,7 @@ for epoch in range(epochs):
         scheduler.step()      # 在每个 batch 后步进，而非 epoch 末尾
 ```
 
-# 调度策略选型
+# 策略选型
 
 大规模预训练首选 **Warmup + Cosine** 或 **WSD**，步数未知的中小规模调优先用 **ReduceLROnPlateau**，固定预算从头快训可用 **OneCycleLR**：
 

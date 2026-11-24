@@ -8,9 +8,9 @@ date: 2026-10-27 23:29:21
 katex: true
 ---
 
-# 固定上下文缺什么
+# 定长向量的瓶颈
 
-[[Encoder-Decoder-And-Seq2Seq#编码器与解码器|编码器-解码器]]的经典实现把整条源句压进一个向量 $\boldsymbol{c}$，解码器每一步都从同一个 $\boldsymbol{c}$ 里取信息。不同生成位置所需的源句内容可能不同，一个固定向量只能折中压缩。
+[[Encoder-Decoder-And-Seq2Seq#编解码结构|编码器-解码器]]的经典实现把整条源句压进一个向量 $\boldsymbol{c}$，解码器每一步都从同一个 $\boldsymbol{c}$ 里取信息。不同生成位置所需的源句内容可能不同，一个固定向量只能折中压缩。
 
 编码器本来就在每个输入位置产生过一个隐藏状态，第 $i$ 个位置的状态 $\boldsymbol{h}_i$ 记录了读到该位置为止的内容。让解码器每一步回到这些状态里按需取用，就不必只依赖一个向量。
 
@@ -18,7 +18,7 @@ katex: true
 
 # 一次注意力计算
 
-## 打分、归一化与加权
+## 计算步骤
 
 **打分。** 用当前解码状态 $\boldsymbol{s}_t \in \mathbb{R}^{d}$ 与每个编码状态 $\boldsymbol{h}_i \in \mathbb{R}^{d}$ 做点积，算出标量相关性得分；将全部 $n$ 个位置的得分排成得分向量 $\boldsymbol{e}_t = \mathbf{H}\boldsymbol{s}_t \in \mathbb{R}^{n}$，其第 $i$ 个分量为：
 
@@ -97,9 +97,7 @@ $$
 > [!note] 软对齐
 > 把各解码步的权重按行排开，行对应目标词，列对应源位置，可以看到一个目标词同时参考多个源位置。这种对应称为软对齐（soft alignment），不要求一对一；最大权重的位置不保证是语言学上的对应词，权重高也不等于对输出贡献大。
 
-# 从点积注意力到 Transformer
-
-## 缩放点积注意力
+# 缩放点积注意力
 
 点积分数直接送入 Softmax 在维度较大时会引发梯度消失。设查询向量 $\boldsymbol{q}\in\mathbb{R}^{d_k}$ 与键向量 $\boldsymbol{k}\in\mathbb{R}^{d_k}$ 的各分量独立、零均值、单位方差，则点积 $z = \boldsymbol{q}^{\top}\boldsymbol{k} = \sum_{i=1}^{d_k} q_i k_i$ 的均值为 $0$，方差随维度线性增长：
 
@@ -117,9 +115,9 @@ $$
 
 [html-card height=430](../assets/attention-score-variance.html)
 
-## 位置信息
+# 位置信息
 
-无掩码自注意力只比较向量内容相似度，满足**置换等变性**：对输入序列矩阵 $\mathbf{X}$ 乘任意行置换矩阵 $\mathbf{P}$，输出也只作相同重排：
+无掩码自注意力只比较向量之间的内容相似度，完全不感知词元先后位置：对输入序列矩阵 $\mathbf{X}$ 乘任意行置换矩阵 $\mathbf{P}$ 重排顺序时，输出各行向量只是对应一起重排、向量数值本身完全不变：
 
 $$
 \operatorname{SelfAttention}(\mathbf{P}\mathbf{X}) = \mathbf{P}\operatorname{SelfAttention}(\mathbf{X})

@@ -18,9 +18,9 @@ $$
 
 若去掉 $\sigma$，任意多层仿射变换相乘展开后仍然等价于单次仿射映射，堆叠深度不增加任何非线性表达能力（推导见 [[From-Perceptron-To-MLP#为什么不能只堆仿射层]]）。
 
-神经网络不直接把线性映射改成多项式（如 $x \mapsto W x^2 + b$），而是采用「矩阵乘 + 逐点非线性」解耦：一方面连续幂次映射会使激活尺度呈指数失控（如平方映射连叠 $L$ 层得 $x^{2^L}$），另一方面矩阵乘法拥有成熟硬件内核、外积梯度形态极简单。反向传播沿路径连乘各层雅可比矩阵，其中既含权重缩放也含激活函数导数 $\sigma'(z)$，因此激活函数的导数形态直接影响训练稳定性。
+神经网络不直接把线性映射改成多项式（如 $x \mapsto W x^2 + b$），而是将矩阵乘与逐点非线性分开：一方面连续幂次映射会使激活尺度呈指数失控（如平方映射连叠 $L$ 层得 $x^{2^L}$），另一方面矩阵乘法拥有成熟硬件内核、外积梯度形态极简单。反向传播沿路径连乘各层雅可比矩阵，其中既含权重缩放也含激活函数导数 $\sigma'(z)$，因此激活函数的导数形态直接影响训练稳定性。
 
-# 评估激活函数的六项指标
+# 设计指标
 
 选择激活函数通常在以下六项之间取舍，没有函数在所有维度同时占优：
 
@@ -31,7 +31,7 @@ $$
 5. **输出零中心**：输出均值接近 0，可避免后层各权重梯度符号被迫锁定（详见下节 Sigmoid）。
 6. **单调与平滑**：优化曲面更规整，但非必需（如 GELU 并非严格单调）。
 
-# 逐点激活函数族
+# 经典激活函数
 
 ## 阶跃函数
 
@@ -88,9 +88,9 @@ $$
 
 ![ReLU 与导数：0 处按约定取导数 0|390](../assets/activation-relu.svg)
 
-## 带小斜率与门控的变体
+# 现代变体
 
-### Leaky ReLU
+## Leaky ReLU
 
 为修复 ReLU 负半轴导数归零，Leaky ReLU 在 $x \le 0$ 给予固定小斜率 $\alpha$（通常取 $0.01$ 至 $0.1$）：
 
@@ -102,11 +102,9 @@ $$
 
 ![Leaky ReLU（α = 0.01）与导数：负半轴斜率很小|390](../assets/activation-leaky-relu.svg)
 
-### GELU 与 SiLU
+## GELU
 
-Transformer 前馈层（FFN）普遍采用零点平滑且负半轴保留小幅非零导数的激活函数，以消除硬折点带来的优化抖动：
-
-- **GELU（高斯误差线性单元）**：按标准正态分布 $Z \sim \mathcal{N}(0, 1)$ 的累积分布函数 $\Phi(x) = P(Z \le x)$ 对输入进行随机门控期望加权，常用高效 $\tanh$ 近似计算（其中 $\sqrt{2/\pi}$ 为预计算常数）：
+Transformer 前馈层（FFN）普遍采用零点平滑且负半轴保留小幅非零导数的激活函数，以消除硬折点带来的优化抖动。**GELU（高斯误差线性单元）** 按标准正态分布 $Z \sim \mathcal{N}(0, 1)$ 的累积分布函数 $\Phi(x) = P(Z \le x)$ 对输入加权，工程常采用 $\tanh$ 近似计算（其中 $\sqrt{2/\pi}$ 为预计算常数）：
 
 $$
 \operatorname{GELU}(x) = x\,\Phi(x) \approx 0.5x\left(1 + \tanh\left(\sqrt{\tfrac{2}{\pi}}\left(x + 0.044715x^3\right)\right)\right)
@@ -114,7 +112,9 @@ $$
 
 ![GELU 的 erf 精确值与 tanh 近似，以及精确导数|390](../assets/activation-gelu.svg)
 
-- **SiLU（又称 Swish）**：直接用 Sigmoid 自身作门控权重，形状与 GELU 高度接近且算子更简洁；部分移动端卷积网络（如 MobileNetV3）采用其分段线性近似 `hard-swish` 消除指数计算：
+## SiLU
+
+**SiLU（又称 Swish）** 直接用 Sigmoid 自身作门控权重，形状与 GELU 高度接近且算子更简洁；部分移动端卷积网络（如 MobileNetV3）采用其分段线性近似 `hard-swish` 消除指数计算：
 
 $$
 \operatorname{SiLU}(x) = x \cdot \sigma(x)
@@ -122,7 +122,7 @@ $$
 
 ![SiLU 与导数：函数在 x = -1.28 附近取最小值约 -0.28|390](../assets/activation-silu.svg)
 
-### 门控激活：SwiGLU
+## SwiGLU
 
 不同于上述单输入逐点算子，现代大语言模型（PaLM、LLaMA、Qwen、Mistral 等）在前馈层普遍采用双分支门控块 **SwiGLU**。设 $d_{\text{model}}$ 为隐藏维数、$d_{\text{ff}}$ 为前馈中间维数，输入向量为 $\boldsymbol{x}\in\mathbb{R}^{d_{\text{model}}}$，两个升维投影矩阵为 $\mathbf{W}_1,\mathbf{W}_2\in\mathbb{R}^{d_{\text{ff}}\times d_{\text{model}}}$，降维输出矩阵为 $\mathbf{W}_3\in\mathbb{R}^{d_{\text{model}}\times d_{\text{ff}}}$（常省略偏置），$\odot$ 表示逐元素乘法，完整结构写为：
 
@@ -134,7 +134,7 @@ $$
 
 [html-card height=820](../assets/swiglu-gate.html)
 
-# 按位置选型
+# 选型原则
 
 激活函数的选择取决于所在网络位置与损失配合方式，没有全局唯一最优；分类任务务必把 `Softmax` 或 `Sigmoid` 融合进交叉熵损失内部计算而非输出层手加：
 

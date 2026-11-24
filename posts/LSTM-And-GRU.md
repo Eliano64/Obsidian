@@ -8,11 +8,11 @@ date: 2026-10-27 23:29:21
 katex: true
 ---
 
-# 门控要解决的问题
+# 门控动机
 
 普通循环网络每读入一个词元就重写一次全部隐藏状态，梯度在 [[Recurrent-Neural-Networks#梯度传播|时间反向传播]] 时不得不连续乘以饱和 $\tanh'$ 与循环权重矩阵 $\mathbf{W}_h$，导致长距离梯度迅速衰减。**LSTM** 与 **GRU** 没有取消时间步递推，而是通过可学习的**门控机制**构造加法更新通道，使旧记忆与梯度得以近似无损地跨时间传递。
 
-# LSTM：细胞状态与加法直接路径
+# LSTM
 
 **长短期记忆网络（LSTM）** 将状态拆为两条 $H$ 维通道：$\boldsymbol{c}_t \in \mathbb{R}^H$ 为专职跨时间保存长期记忆的**细胞状态**，$\boldsymbol{h}_t \in \mathbb{R}^H$ 为向任务头与下一步门控提供的**隐藏输出**。设 $D$ 为输入嵌入维数，第 $t$ 步输入为 $\boldsymbol{x}_t \in \mathbb{R}^D$，将 $[\boldsymbol{h}_{t-1}; \boldsymbol{x}_t] \in \mathbb{R}^{H+D}$ 送入四组线性投影（权重 $\mathbf{W}_f, \mathbf{W}_i, \mathbf{W}_c, \mathbf{W}_o \in \mathbb{R}^{H\times(H+D)}$，偏置 $\boldsymbol{b}_f, \boldsymbol{b}_i, \boldsymbol{b}_c, \boldsymbol{b}_o \in \mathbb{R}^H$），以逐元素 Sigmoid 函数 $\sigma$ 产生连续比例门控，由 $\tanh$ 生成候选写入向量 $\tilde{\boldsymbol{c}}_t$（记 $\odot$ 为逐元素乘法）：
 
@@ -33,7 +33,7 @@ $$
 
 其中**遗忘门 $\boldsymbol{f}_t$** 决定保留多少旧记忆 $\boldsymbol{c}_{t-1}$，**输入门 $\boldsymbol{i}_t$** 控制写入多少候选信息 $\tilde{\boldsymbol{c}}_t$，**输出门 $\boldsymbol{o}_t$** 控制向外部读出多少当前记忆；注意 $\boldsymbol{c}_t$ 本身仅经历加法更新而不被 $\tanh$ 反复压扁。
 
-## 直接路径
+## 梯度直通
 
 考察沿细胞状态主通道传播的主导梯度路径（暂固定各门输出与 $\boldsymbol{h}_{t-1}$）：由于加法更新第一项仅乘逐元素遗忘门 $\boldsymbol{f}_t$，相邻两步主通道偏导简化为：
 
@@ -45,7 +45,7 @@ $$
 
 [html-card height=820](../assets/lstm-direct-path.html)
 
-# GRU 与两种单元对照
+# GRU
 
 **门控循环单元（GRU）** 将细胞状态与隐藏输出合二为一（仅保留 $\boldsymbol{h}_t$），并把三个门精简为两个：
 
@@ -63,7 +63,7 @@ $$
 
 [html-card height=580](../assets/lstm-gru-update.html)
 
-# 门控仍未解决的瓶颈与后续演进
+# 循环结构的局限
 
 门控单元虽然缓解了长距离梯度消失，但未打破循环结构本身的两道限制：时间维依然严格串行（计算 $\boldsymbol{h}_t$ 仍须等待 $\boldsymbol{h}_{t-1}$，无法并行训练长文本），且单步隐藏状态维度有限，长程记忆依然面临容量竞争。这一局限促使 NLP 架构转向全序列两两直连、可高度并行的 [[Attention|自注意力]] 与 [[Transformer-Architecture|Transformer]]。
 

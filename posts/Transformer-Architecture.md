@@ -16,8 +16,8 @@ katex: true
 
 | 部件 | 原始 Transformer（2017） | 现代大语言模型主流配置 |
 | --- | --- | --- |
-| 宏观拓扑 | Encoder-Decoder | [[Transformer-Variants#Decoder-Only 路线的架构优势]] |
-| 归一化位置与算子 | Post-Norm + LayerNorm | [[Encoder-Workflow#Pre-Norm]] + [[Norm#RMSNorm]] |
-| 位置编码 | 输入端相加正弦编码 | [[Position-Encoding#旋转位置编码（RoPE）]] |
-| 前馈网络激活 | 两矩阵 FFN + ReLU | [[Activation-Function-Comparison#带小斜率与门控的变体]] |
-| 注意力缓存与内核 | 标准 MHA + 朴素显存读写 | [[Multi-Head-Attention#MQA、GQA 与 MLA（KV Cache 的结构优化）]]、[[Attention-In-Transformer#FlashAttention：硬件感知精确注意力]] |
+| 宏观架构 | Encoder-Decoder | [[Transformer-Variants#Decoder-Only 的优势\|Decoder-Only]] |
+| 归一化位置 | Post-Norm + LayerNorm | [[Encoder-Workflow#Pre-Norm]] + [[Norm#RMSNorm]] |
+| 位置编码 | 输入端相加正弦编码 | [[Position-Encoding#旋转位置编码\|旋转位置编码（RoPE）]] |
+| 前馈网络激活 | 两矩阵 FFN + ReLU | [[Activation-Function-Comparison#现代变体\|SwiGLU]] |
+| 注意力缓存与内核 | 标准 MHA + 朴素显存读写 | [[Multi-Head-Attention#KV 缓存压缩\|GQA 与 MLA]]、[[Attention-In-Transformer#FlashAttention]] |
