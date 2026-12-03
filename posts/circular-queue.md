@@ -20,6 +20,7 @@ katex: true
 **但这会带来 `rear==front` 二义性的问题**：即若不加处理，这种情况既可以表示队满，也可以表示队空。
 
 于是有以下两种处理思想。
+
 # 牺牲一个存储单元
 
 [html-card](../assets/circular-queue-enqueue-dequeue.html)

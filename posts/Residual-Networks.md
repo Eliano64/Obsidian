@@ -56,7 +56,7 @@ $$
 \frac{\partial L}{\partial \boldsymbol{x}_l} = \frac{\partial L}{\partial \boldsymbol{x}_L}\left(\mathbf{I} + \frac{\partial}{\partial \boldsymbol{x}_l}\sum_{i=l}^{L-1}\mathcal{F}_i(\boldsymbol{x}_i)\right)
 $$
 
-无论深层 $L$ 与浅层 $l$ 相隔多少层，反向梯度中都始终保留一项未被非线性截断、也未连乘衰减的恒等项 $\mathbf{I}$。这种“主干纯累加、归一化前置至分支入口”的设计，后来直接演变为现代 Transformer 中的 [[Encoder-Workflow#Pre-Norm|Pre-Norm]] 排布。
+无论深层 $L$ 与浅层 $l$ 相隔多少层，反向梯度中都始终保留一项未被非线性截断、也未连乘衰减的恒等项 $\mathbf{I}$。这种“主干纯累加、归一化前置至分支入口”的设计，后来直接演变为现代 Transformer 中的 [[../drafts/Encoder-Workflow#Norm|Pre-Norm]] 排布。
 
 # 维度对齐
 

@@ -4,7 +4,7 @@ tags:
   - MachineLearning
 categories:
   - Artificial Intelligence
-date: 2026-11-22 22:09:57
+date: 2026-10-12T22:09:57
 katex: true
 ---
 
@@ -76,8 +76,6 @@ for epoch in range(100):
     train(...)
     scheduler.step()
 ```
-
-## 三阶段调度
 
 标准余弦退火开训前须锁死总步数 $T$，不便于中途追加语料续训。现代大模型预训练广泛改用 **WSD（Warmup-Stable-Decay）** 三阶段调度：
 

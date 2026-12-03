@@ -69,22 +69,3 @@ BERT 保留编码器执行双向上下文编码，通过**掩码语言建模（M
 3. **结构简单，适配系统优化**：重复堆叠同构因果解码器层更利于分布式训练切分，推理期围绕逐词生成可直接复用 KV Cache、连续批处理与显存调度技术。
 
 ![GPT 路线的三个优势|675](../assets/gpt-advantages.svg)
-
-%%# 现代大模型的后训练与高效微调
-
-经 NTP 预训练得到的**基座模型**具备语言知识，但尚未适配对话指令与偏好约束，因此通常接两步后训练：
-
-1. **监督微调（SFT）**：用高质量“指令-回复”对话数据继续做自回归训练（只对回复部分算损失），使模型学会遵循指令与格式。
-2. **偏好对齐（RLHF / DPO）**：利用同一输入下的优、劣回答对，让输出更贴合人类偏好。RLHF 通过奖励模型与强化学习优化策略；DPO 则跳过显式奖励模型，直接在偏好对上用对比目标更新权重。
-
-全量微调成本高昂，工程上常用 **LoRA（Low-Rank Adaptation）**：冻结原始权重 $\mathbf{W}_0 \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}$，在旁路并联低秩矩阵 $\mathbf{A} \in \mathbb{R}^{d_{\text{in}} \times r}$ 与 $\mathbf{B} \in \mathbb{R}^{r \times d_{\text{out}}}$（秩 $r \ll \min(d_{\text{in}}, d_{\text{out}})$），记输入行向量 $\boldsymbol{x} \in \mathbb{R}^{1\times d_{\text{in}}}$、输出行向量 $\boldsymbol{h} \in \mathbb{R}^{1\times d_{\text{out}}}$、缩放系数 $\alpha$：
-
-$$
-\boldsymbol{h} = \boldsymbol{x}\mathbf{W}_0 + \frac{\alpha}{r}\boldsymbol{x}\mathbf{A}\mathbf{B}
-$$
-
-训练初始令 $\mathbf{A}$ 随机高斯初始化、$\mathbf{B}$ 全零初始化，保证起点增量 $\mathbf{A}\mathbf{B}=\mathbf{0}$ 而不破坏预训练底座输出；训练期间只更新少量旁路参数；推理时既可将增量合并回 $\mathbf{W}_0$ 消除额外延迟，也可保持分离以在同一底座上服务多组适配器（见 [[vLLM#前缀缓存|LoRA 服务]]）。%%
-%%
-# 稀疏架构扩展：混合专家模型（MoE）
-
-**混合专家模型（MoE）** 将每层的前馈网络替换为 $E$ 个独立专家，路由器为每个 Token 仅激活得分最高的 $K$ 个专家加权求和（例如每步只启用 8 个专家中的 2 个）。这一结构将“模型总容量（总参数）”与“单步计算开销（激活参数）”解耦，推理更快，但训练需加负载均衡约束防止少数专家过载，多卡部署对应 [[vLLM#并行|专家并行]]。%%

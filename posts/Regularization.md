@@ -64,13 +64,24 @@ $$
 
 ## Dropout
 
-**Dropout（随机失活）** 在训练前向以概率 $p$ 随机将一层神经元的激活置零（打破神经元对特定邻居的共适应依赖，并在推理时等效大量子网络的隐式集成）。
+设某层维度为 $d$、激活向量为 $\boldsymbol{h} \in \mathbb{R}^d$、丢弃率为 $p \in [0, 1)$。**Dropout（随机失活）** 在训练期每次前向传播时，为每个样本独立采样二值掩码向量 $\boldsymbol{r} \in \{0, 1\}^d$（$i$ 为坐标下标，各分量 $r_i \sim \operatorname{Bernoulli}(1 - p)$，即以概率 $p$ 置 $0$、以概率 $1 - p$ 取 $1$）。每次迭代仅更新随机稀疏子网，既打破神经元对固定邻居的共适应依赖，又使推理期完整网络近似等效于指数级子网络的隐式集成。
 
-工程普遍采用**反向 Dropout（Inverted Dropout）**：训练阶段将存活神经元输出同乘 $\frac{1}{1-p}$ 维持期望不变，推理阶段直接关闭随机置零即可。丢弃率 $p$ 依场景调整：全连接隐藏层常取 $0.5$，CNN 常置于池化或全连接之后，经典 Transformer 取 $0.1$，而在数据海量的现代大模型预训练中通常设 $p=0$；注意 [[Norm|BatchNorm]] 的批内噪声不能替代专门 Dropout。
+工程上统一采用**反向 Dropout（Inverted Dropout）**，在训练期前向直接将存活激活放大 $\frac{1}{1 - p}$ 倍，记输出向量为 $\tilde{\boldsymbol{h}}$，$\odot$ 表示逐元素乘：
+
+$$
+\tilde{\boldsymbol{h}} = \frac{1}{1 - p}\,\boldsymbol{r} \odot \boldsymbol{h}, \qquad
+\frac{\partial \mathcal{L}_{\text{原始}}}{\partial \boldsymbol{h}} = \frac{1}{1 - p}\,\boldsymbol{r} \odot \frac{\partial \mathcal{L}_{\text{原始}}}{\partial \tilde{\boldsymbol{h}}}
+$$
+
+由于训练期已满足条件期望 $\mathbb{E}[\tilde{\boldsymbol{h}} \mid \boldsymbol{h}] = \boldsymbol{h}$，切换到评估与推理态时直接令 $\tilde{\boldsymbol{h}} = \boldsymbol{h}$ 恒等放行即可，无须再折算权重。反向传播直接复用前向缓存的同一掩码 $\boldsymbol{r}$，被置零的坐标当步梯度严格为 $0$。
+
+反向缩放虽维持了一阶期望守恒，但对第 $i$ 个坐标 $h_i$ 及其输出 $\tilde{h}_i$ 引入了条件方差 $\operatorname{Var}(\tilde{h}_i \mid h_i) = \frac{p}{1 - p}h_i^2$，使训练期二阶矩 $\mathbb{E}[\tilde{h}_i^2 \mid h_i] = \frac{1}{1 - p}h_i^2$ 高于评估期的 $h_i^2$。若将其置于 [[Norm#推理期统计量|BatchNorm]] 之前，BatchNorm 在训练期累积的滑动方差会系统性偏大，评估期关闭 Dropout 后便会产生激活尺度失配，故现代卷积主干内部通常不再混用两者。
+
+丢弃率 $p$ 的取值取决于参数冗余度与语料重复遍历轮数。传统全连接隐藏层常取 $0.5$，多轮遍历的中小规模 Transformer 常在残差相加前与注意力权重上取 $0.1$。现代大语言模型预训练通常在海量语料上仅单轮（约 $1$ 个 epoch）遍历，主要矛盾是欠拟合而非死记重复样本，故预训练阶段普遍设 $p = 0$ 以保留全部有效容量，仅在下游小样本多轮微调时按需重开 $0.05$ 至 $0.1$。
 
 ## 早停
 
-**早停（Early Stopping）** 靠监控独立验证集（严禁看测试集，见 [[Model-Evaluation#交叉验证|交叉验证]]）限制参数偏离初值的搜索半径：连续 `patience` 轮（常取 `5` 到 `20`）验证指标无改善即中止训练。由于确认过拟合滞后于最优拐点数轮，停机后务必加载验证表现最佳的历史 checkpoint。
+**早停（Early Stopping）** 靠监控独立验证集限制参数偏离初值的搜索半径，发现连续 `patience` 轮（常取 `5` 到 `20`）验证指标无改善即中止训练。由于确认过拟合滞后于最优拐点数轮，停机后务必加载验证表现最佳的历史 checkpoint。
 
 [html-card height=460](../assets/early-stopping-window.html)
 

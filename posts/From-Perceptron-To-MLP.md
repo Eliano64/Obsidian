@@ -44,8 +44,6 @@ $$
 | 0 | 1 | 1 |
 | 1 | 1 | 0 |
 
-### 代数证明
-
 把四点代入感知机分类规则（$z \ge 0$ 判为 1、$z < 0$ 判为 0），要求权重 $w_1, w_2$ 与偏置 $b$ 同时满足四个不等式：
 
 $$
@@ -79,15 +77,20 @@ $$
 
 从组合几何角度看，每个阈值隐藏单元定义一个半空间划分，输出层对其进行逻辑组合：「与」对应半空间交集构成凸区域，「或」对应并集构成非凸区域，因此多层单元叠加可拼出任意复杂的分段边界；深度越深，「变换表示、再划分」的嵌套层数越多，边界构造也越精细。
 
-## 为什么不能只堆仿射层
+> [!question] 为什么不能只堆线性变换
+>
+> 若去掉隐藏层的非线性激活函数（如 $\operatorname{step}$ 或 ReLU），只串联多层仿射变换，设输入向量为 $\boldsymbol{x}$，三层权重矩阵与偏置向量分别为 $\mathbf{W}_1, \mathbf{W}_2, \mathbf{W}_3$ 与 $\boldsymbol{b}_1, \boldsymbol{b}_2, \boldsymbol{b}_3$，则最终输出 $\boldsymbol{y}$ 仍退化为一次仿射映射（其中等效权重 $\mathbf{W}' = \mathbf{W}_3\mathbf{W}_2\mathbf{W}_1$，等效偏置 $\boldsymbol{b}' = \mathbf{W}_3\mathbf{W}_2\boldsymbol{b}_1 + \mathbf{W}_3\boldsymbol{b}_2 + \boldsymbol{b}_3$）：
+>
+> $$\begin{align}
+> \boldsymbol{y}  =& \mathbf{W}_3\left(\mathbf{W}_2\left(\mathbf{W}_1 \boldsymbol{x} + \boldsymbol{b}_1\right) + \boldsymbol{b}_2\right) + \boldsymbol{b}_3  \\
+> =& (\mathbf{W}_3\mathbf{W}_2\mathbf{W}_1)\,\boldsymbol{x} + (\mathbf{W}_3\mathbf{W}_2 \boldsymbol{b}_1 + \mathbf{W}_3 \boldsymbol{b}_2 + \boldsymbol{b}_3)  \\
+> =& \mathbf{W}' \boldsymbol{x} + \boldsymbol{b}'
+> \end{align}
+> $$
+> 
+> 无论串联多少层线性层，本质仍只是一个超平面。
 
-若去掉隐藏层的非线性激活函数（如 $\operatorname{step}$ 或 ReLU），只串联多层仿射变换，设输入向量为 $\boldsymbol{x}$，三层权重矩阵与偏置向量分别为 $\mathbf{W}_1, \mathbf{W}_2, \mathbf{W}_3$ 与 $\boldsymbol{b}_1, \boldsymbol{b}_2, \boldsymbol{b}_3$，则最终输出 $\boldsymbol{y}$ 仍退化为一次仿射映射（其中等效权重 $\mathbf{W}' = \mathbf{W}_3\mathbf{W}_2\mathbf{W}_1$，等效偏置 $\boldsymbol{b}' = \mathbf{W}_3\mathbf{W}_2\boldsymbol{b}_1 + \mathbf{W}_3\boldsymbol{b}_2 + \boldsymbol{b}_3$）：
-
-$$
-\boldsymbol{y} = \mathbf{W}_3\left(\mathbf{W}_2\left(\mathbf{W}_1 \boldsymbol{x} + \boldsymbol{b}_1\right) + \boldsymbol{b}_2\right) + \boldsymbol{b}_3 = (\mathbf{W}_3\mathbf{W}_2\mathbf{W}_1)\,\boldsymbol{x} + (\mathbf{W}_3\mathbf{W}_2 \boldsymbol{b}_1 + \mathbf{W}_3 \boldsymbol{b}_2 + \boldsymbol{b}_3) = \mathbf{W}' \boldsymbol{x} + \boldsymbol{b}'
-$$
-
-无论串联多少层纯粹的线性层，本质仍只能画一个超平面，且映射矩阵的秩受限于全网最窄层的宽度。**深度的非线性表达能力完全源自层间激活函数，而不来自堆叠层数本身。**
+^e9155c
 
 # 万能逼近定理
 
@@ -95,4 +98,4 @@ $$
 
 然而万能逼近定理只给出**存在性**保证：面对图像纹理到部件再到物体这类层次化真实数据，单隐藏层所需的宽度可能呈指数级膨胀；**深层架构**通过逐层复用低阶特征表示，能以少几个数量级的参数实现同等表达力。
 
-更关键的是，表达能力存在不等于梯度下降能成功找到这组参数、也不等于能泛化。深层网络的实际可训练性依赖四项机制协同支撑：[[Activation-Function-Comparison|非饱和激活函数]]、[[Weight-Initialization-And-Variance|方差保持初始化]]、[[Norm|归一化层]]与 [[Residual-Networks|残差连接]]，梯度计算与参数尺度推导见 [[Backpropagation-Chain-Rule]] 与 [[Weight-Initialization-And-Variance]]。
+更关键的是，表达能力存在不等于梯度下降能成功找到这组参数、也不等于能泛化。
