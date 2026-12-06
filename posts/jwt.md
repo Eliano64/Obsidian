@@ -14,7 +14,7 @@ JWT 全称是 JSON Web Token，由三部分组成，用点 . 隔开。例如： 
 
 1. Header (头部) - xxxxx
    
-   - 内容 ：记录令牌的类型（就是 JWT）和加密算法（比如 HMAC SHA256）。
+   - 内容 ：记录令牌（Token）的类型（就是 JWT）和加密算法（比如 HMAC SHA256）。
    - 作用 ：告诉服务器怎么去解读这张令牌，包括令牌的类型和加密算法。
 
 2. Payload (载荷) - yyyyy
@@ -35,7 +35,7 @@ JWT 全称是 JSON Web Token，由三部分组成，用点 . 隔开。例如： 
 
 1. 登录 ：用户使用账号密码登录。
 2. 签发 ：服务器验证账号密码成功后，生成一个包含用户ID等信息的 JWT（就像办了一张有时效的门禁卡），并把这个 JWT 发送给前端。
-3. 携带 ：前端收到 JWT 后，把它存起来（比如存在浏览器的 localStorage ）。之后每次向服务器发请求，都在请求头 Authorization 里带上这个 JWT，格式通常是 Bearer <token> 。
+3. 携带 ：前端收到 JWT 后，把它存起来（比如存在浏览器的 localStorage ）。之后每次向服务器发请求，都在请求头 Authorization 里带上这个 JWT，格式通常是 Bearer <令牌> 。
 4. 验证 ：服务器收到请求后，从请求头里拿出 JWT。用自己保存的密钥去验证这个 JWT 的签名是否正确。
    - 如果签名正确，且没过期，服务器就相信这个请求是合法的，并从 JWT 的载荷中获取用户信息，处理请求。
    - 如果签名错误或已过期，就拒绝请求（返回 401 Unauthorized 错误）。
@@ -81,14 +81,14 @@ func main() {
       c.Status(http.StatusUnauthorized)
       return
     }
-    // 创建一个待签名的 token，签名算法指定为 HS256
+    // 创建一个待签名的令牌，签名算法指定为 HS256
     token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
       Subject:   req.Username, // 用户名/uid作为 subject
       ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)), // 这里设置过期时间1小时后，可以设置为其他值
       IssuedAt:  jwt.NewNumericDate(time.Now()),
       NotBefore: jwt.NewNumericDate(time.Now()),
     })
-    // 用密钥签名 token
+    // 用密钥签名令牌
     s, err := token.SignedString(secret);
     if err != nil { 
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Error creating token"})
@@ -137,7 +137,7 @@ func main() {
 
 这里使用 localStorage；生产更推荐使用 httpOnly+Secure 的 Cookie。
 
-1. 登录后存储 token
+1. 登录后存储令牌
 
 ```javascript
 fetch("api/login",{
@@ -147,7 +147,7 @@ fetch("api/login",{
 }).then(r=>r.json()).then(d=>localStorage.setItem("token", d.token))
 ```
 
-2. 携带 token 访问受保护接口
+2. 携带令牌访问受保护接口
 
 ```javascript
 const t = localStorage.getItem("token")

@@ -10,7 +10,7 @@ katex: true
 
 # 输入表示
 
-设序列长度为 $N$，模型表示维数为 $d_{\text{model}}$。每个词元经 [[Word-Embeddings|词嵌入查表]] 并结合 [[Position-Encoding|位置编码]] 后，按行堆叠成输入序列矩阵 $\mathbf{X}^{(0)} \in \mathbb{R}^{N\times d_{\text{model}}}$：行对应词元位置，列对应特征维数，各位置在各子层间共用权重。
+设序列长度为 $N$，模型表示维数为 $d_{\text{model}}$。每个词元（Token）经 [[Word-Embeddings|词嵌入查表]] 并结合 [[Position-Encoding|位置编码]] 后，按行堆叠成输入序列矩阵 $\mathbf{X}^{(0)} \in \mathbb{R}^{N\times d_{\text{model}}}$：行对应词元位置，列对应特征维数，各位置在各子层间共用权重。
 
 ![编码器一侧的架构|630](../assets/encoder-architecture.svg)
 
@@ -30,7 +30,7 @@ $$
 这里 $\mathbf{A}$ 为自注意力输出矩阵，$\mathbf{U}$ 为经 [[Residual-Networks|残差相加]] 与 [[Norm#LayerNorm|LayerNorm]] 归一化后的中间表示。
 
 > [!question] 为什么用 LayerNorm 而不是 BatchNorm
-> BatchNorm 需按样本对齐同一位置并跨批次统计均值方差，但文本长度不一且同位置不对应同一语义；LayerNorm 对单个 Token 自身的 $d_{\text{model}}$ 个特征独立归一化，与批次内其他样本及序列长度无关。
+> BatchNorm 需按样本对齐同一位置并跨批次统计均值方差，但文本长度不一且同位置不对应同一语义；LayerNorm 对单个词元自身的 $d_{\text{model}}$ 个特征独立归一化，与批次内其他样本及序列长度无关。
 
 ## 前馈网络子层
 

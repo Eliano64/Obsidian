@@ -70,13 +70,13 @@ $$
 
 # KV 缓存压缩
 
-标准 MHA 中查询头数 $h_q$ 与键、值头数 $h_{kv}$ 相等。在大模型自回归 Decode 阶段，每生成 $1$ 个新 Token 都必须读出全部历史 [[Attention-In-Transformer#KV Cache|KV 缓存]]，使显存容量与访存带宽成为 [[vLLM|推理服务]] 的核心瓶颈。现代架构通过共享或低秩压缩减少键值头数 $h_{kv}$：
+标准 MHA 中查询头数 $h_q$ 与键、值头数 $h_{kv}$ 相等。在大模型自回归 Decode 阶段，每生成 $1$ 个新词元（Token）都必须读出全部历史 [[Attention-In-Transformer#KV Cache|KV 缓存]]，使显存容量与访存带宽成为 [[../drafts/vLLM|推理服务]] 的核心瓶颈。现代架构通过共享或低秩压缩减少键值头数 $h_{kv}$：
 
 - **MQA（Multi-Query Attention）**：全部 $h_q$ 个查询头共用 $1$ 套键与值（$h_{kv} = 1$），KV 显存降至 $1/h_q$，但表现精度略有下降。
 - **GQA（Grouped-Query Attention）**：将查询头划为 $g$ 组共享 $g$ 套键值（$h_{kv}=g$，如 LLaMA-3、Qwen 采用），在精度接近 MHA 的同时将 KV 缓存压缩至 $g/h_q$。
 - **MLA（Multi-Head Latent Attention，DeepSeek-V2/V3）**：将隐状态低秩压缩为单一潜在向量缓存。推理期借助矩阵结合律将上投影吸收进查询投影矩阵与输出投影矩阵，无需在显存中展开完整键值矩阵，显著压低长序列 KV 占用。
 
-| 架构 | 查询头数 | KV 头数 / 缓存形式 | 单 Token KV 显存相对占比 |
+| 架构 | 查询头数 | KV 头数 / 缓存形式 | 单词元 KV 显存相对占比 |
 | --- | --- | --- | --- |
 | MHA | $h_q$ | $h_{kv} = h_q$ | $1$ |
 | GQA | $h_q$ | $h_{kv} = g$（$1 < g < h_q$） | $g / h_q$ |

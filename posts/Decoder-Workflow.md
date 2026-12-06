@@ -10,7 +10,7 @@ katex: true
 
 # 解码器的任务
 
-**解码器（Decoder）** 从起始符 `<BOS>` 出发自回归预测词元，每生成一词便追加到前缀末尾预测下一词，直到输出结束符 `<EOS>` 或触及长度上限。
+**解码器（Decoder）** 从起始符 `<BOS>` 出发自回归预测词元（Token），每生成一词便追加到前缀末尾预测下一词，直到输出结束符 `<EOS>` 或触及长度上限。
 
 原始 Encoder-Decoder 解码器层依次包含**掩码自注意力**、读取编码器输出 $\mathbf{H} \in \mathbb{R}^{S\times d_{\text{model}}}$（$S$ 为源序列长度，$d_{\text{model}}$ 为模型表示维数）的**交叉注意力**与 **[[Encoder-Workflow#前馈网络子层|FFN]]**。
 

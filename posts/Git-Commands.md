@@ -234,7 +234,7 @@ git revert HEAD
 ```text
 feat(auth): 添加用户登录功能
 
-使用 JWT 实现登录状态保持，在 token 过期时要求重新登录。
+使用 JWT 实现登录状态保持，在令牌（Token）过期时要求重新登录。
 
 closes #123
 ```
