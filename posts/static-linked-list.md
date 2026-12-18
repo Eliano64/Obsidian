@@ -7,7 +7,6 @@ categories:
 date: 2026-06-27 13:13:25
 katex: true
 ---
-
 # 静态链表
 
 ## 定义

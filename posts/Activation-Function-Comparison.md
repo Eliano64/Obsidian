@@ -31,9 +31,8 @@ $$
 5. **输出零中心**：输出均值接近 0，可避免后层各权重梯度符号被迫锁定（详见下节 Sigmoid）。
 6. **单调与平滑**：优化曲面更规整，但非必需（如 GELU 并非严格单调）。
 
-# 经典激活函数
 
-## 阶跃函数
+# 阶跃函数
 
 **阶跃函数**（Step Function）按阈值 0 将预激活二值截断为 0 或 1：
 
@@ -43,9 +42,9 @@ $$
 
 它在 $x = 0$ 处不可导，其余位置导数恒为 0，误差无法通过链式法则传回浅层，同时把 0.001 与 1000 的幅值差别彻底丢弃，只适用于早期单层感知机，不用于现代梯度训练。
 
-![阶跃函数的值与导数：0 处跳变，导数在 0 处未定义，其余位置为 0|390](../assets/activation-step.svg)
+![阶跃函数的值与导数：0 处跳变，导数在 0 处未定义，其余位置为 0|649](../assets/activation-step.svg)
 
-## Sigmoid
+# Sigmoid
 
 **Sigmoid** 函数将实数平滑压入 $(0, 1)$ 区间，且 $\sigma(0) = 0.5$，导数具有自指简洁形式：
 
@@ -61,7 +60,7 @@ $$
 
 ![sigmoid 与导数：导数在 0 处取最大值 0.25|390](../assets/activation-sigmoid.svg)
 
-## Tanh
+# Tanh
 
 **Tanh（双曲正切）** 可视为 Sigmoid 平移缩放后的零中心版本，值域为 $(-1, 1)$：
 
@@ -71,9 +70,9 @@ $$
 
 相比 Sigmoid，Tanh 关于原点对称（输入零对称时输出亦保持零中心），原点导数峰值提升至 $1$；但饱和与指数计算开销依然存在（$x=1$ 处导数已跌至约 $0.42$，两层连乘即约 $0.18$），常用于循环网络门控与经典浅层结构。
 
-![tanh 与导数：导数在 0 处为 1，在 x = 1 处约 0.42|390](../assets/activation-tanh.svg)
+![tanh 与导数：导数在 0 处为 1，在 x = 1 处约 0.42|649](../assets/activation-tanh.svg)
 
-## ReLU
+# ReLU
 
 **ReLU（修正线性单元）** 直接保留正半轴、将负半轴截断为 0；框架对 $x=0$ 处的左右不可导点通常按次梯度约定导数为 0：
 
@@ -86,11 +85,10 @@ $$
 - **优势**：正半轴导数恒为 1、完全不饱和，深层信号更易回传；只需阈值比较无指数运算；负半轴输出 0 天然形成稀疏激活。
 - **代价**：若某神经元在所有训练样本上预激活持续为负，其收到的数据梯度恒为 0（陷入“死神经元”，需依赖上游权重或学习率变化拉回正区才可恢复）；输出非负非零中心；正半轴无上界，需配合合理初始化（如 He 初始化）或归一化控制激活爆炸。
 
-![ReLU 与导数：0 处按约定取导数 0|390](../assets/activation-relu.svg)
+![ReLU 与导数：0 处按约定取导数 0|649](../assets/activation-relu.svg)
 
-# 现代变体
 
-## Leaky ReLU
+# Leaky ReLU
 
 为修复 ReLU 负半轴导数归零，Leaky ReLU 在 $x \le 0$ 给予固定小斜率 $\alpha$（通常取 $0.01$ 至 $0.1$）：
 
@@ -100,9 +98,9 @@ $$
 
 负半轴恒保留非零斜率 $\alpha$，避免局部算子截断梯度；对称零均值预激活通过后二阶矩缩放倍数为 $(1+\alpha^2)/2$，对应权重初始化方差修正为 $2/((1+\alpha^2)\,\text{fan\_in})$（其中 $\text{fan\_in}$ 为单单元输入个数，见 [[Weight-Initialization-And-Variance]]）。
 
-![Leaky ReLU（α = 0.01）与导数：负半轴斜率很小|390](../assets/activation-leaky-relu.svg)
+![Leaky ReLU（α = 0.01）与导数：负半轴斜率很小|649](../assets/activation-leaky-relu.svg)
 
-## GELU
+# GELU
 
 这是一种零点平滑且负半轴保留小幅非零导数的激活函数，它消除 ReLU 硬折点带来的优化抖动。
 
@@ -112,38 +110,16 @@ $$
 \operatorname{GELU}(x) = x\,\Phi(x) \approx 0.5x\left(1 + \tanh\left(\sqrt{\tfrac{2}{\pi}}\left(x + 0.044715x^3\right)\right)\right)
 $$
 
-![GELU 的 erf 精确值与 tanh 近似，以及精确导数|390](../assets/activation-gelu.svg)
+![GELU 的 erf 精确值与 tanh 近似，以及精确导数|649](../assets/activation-gelu.svg)
 
-## SiLU
+# SiLU
 
 **SiLU（又称 Swish）** 直接用 Sigmoid 自身作门控权重，形状与 GELU 高度接近且算子更简洁；部分移动端卷积网络（如 MobileNetV3）采用其分段线性近似 `hard-swish` 消除指数计算：
 
 $$
-\operatorname{SiLU}(x) = x \cdot \sigma(x)
+\operatorname{SiLU}(x) = x \cdot \sigma(x)\implies \operatorname{SiLU}'(x)=\sigma(x)+\operatorname{SiLU}(x)\left(1 - \sigma(x)\right)
 $$
 
-![SiLU 与导数：函数在 x = -1.28 附近取最小值约 -0.28|390](../assets/activation-silu.svg)
+![SiLU 与导数：函数在 x = -1.28 附近取最小值约 -0.28|649](../assets/activation-silu.svg)
 
-## SwiGLU
-
-不同于上述单输入逐点算子，现代大语言模型（PaLM、LLaMA、Qwen、Mistral 等）在前馈层普遍采用双分支门控块 **SwiGLU**。设 $d_{\text{model}}$ 为隐藏维数、$d_{\text{ff}}$ 为前馈中间维数，输入向量为 $\boldsymbol{x}\in\mathbb{R}^{d_{\text{model}}}$，两个升维投影矩阵为 $\mathbf{W}_1,\mathbf{W}_2\in\mathbb{R}^{d_{\text{ff}}\times d_{\text{model}}}$，降维输出矩阵为 $\mathbf{W}_3\in\mathbb{R}^{d_{\text{model}}\times d_{\text{ff}}}$（常省略偏置），$\odot$ 表示逐元素乘法，完整结构写为：
-
-$$
-\operatorname{FFN}_{\text{SwiGLU}}(\boldsymbol{x}) = \mathbf{W}_3\left(\operatorname{SiLU}(\mathbf{W}_1\boldsymbol{x}) \odot (\mathbf{W}_2\boldsymbol{x})\right)
-$$
-
-因为 SwiGLU 含三个投影矩阵，而经典两矩阵 FFN（中间维 $4d_{\text{model}}$）参数量为 $8d_{\text{model}}^2$，现代模型常将中间维缩小至经典宽度的 $\frac{2}{3}$，即取 $d_{\text{ff}} \approx \frac{8}{3}d_{\text{model}}$（并对齐到 128 或 256 等硬件友好倍数），在保持总参数与计算量近似为 $8d_{\text{model}}^2$ 的前提下显著改善语言建模效果。
-
-[html-card height=820](../assets/swiglu-gate.html)
-
-# 选型原则
-
-激活函数的选择取决于所在网络位置与损失配合方式，没有全局唯一最优；分类任务务必把 `Softmax` 或 `Sigmoid` 融合进交叉熵损失内部计算而非输出层手加：
-
-| 位置 | 常见选择 | 核心原因 |
-| --- | --- | --- |
-| 二分类输出层 | logits 直传 `BCEWithLogitsLoss`（推理用 Sigmoid） | 内部融合避免对数与指数下溢，推理输出正类概率 |
-| 多分类输出层 | logits 直传 `CrossEntropyLoss`（推理用 Softmax） | 内部先 `log_softmax` 保持数值稳定，推理给出分布 |
-| 无约束回归输出层 | 不加激活 | 保留无界实数预测空间 |
-| 卷积网络隐藏层 | ReLU 或 Leaky ReLU | 阈值比较计算快，正半轴不饱和 |
-| Transformer 前馈层 | GELU、SiLU 或 SwiGLU | 原点附近平滑过渡，负半轴保留小梯度 |
+注意到 $f'(x)$并不单调，即无法根据 $f'(x)$ 唯一确定 $x$ 以及$\sigma(x)$ 。为了计算导数，前向传播时仍会保留原 $x$ 。

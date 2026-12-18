@@ -63,4 +63,4 @@ $$
 
 - **多项式回归**：对单特征 $x$ 扩充 $p$ 阶幂次列（$\hat{y} = \theta_1 x + \theta_2 x^2 + \dots + \theta_p x^p + b$），模型对待求参数仍为线性，直接复用线性求解形式；代价是同一特征各次幂高度共线使 $\tilde{\mathbf{X}}^{\top}\tilde{\mathbf{X}}$ 接近奇异，阶数 $p$ 不宜过高。
 - **逻辑回归**：将线性打分送入 Sigmoid 激活 $\sigma$ 输出概率（$P(y=1\mid\boldsymbol{x}) = \sigma(\boldsymbol{\theta}^{\top}\boldsymbol{x}+b)$）并配交叉熵处理分类任务（详见 [[Logistic-Regression]]）。
-- **深度学习**：把「线性变换 + 非线性激活」多层堆叠，让模型自动学习高层特征表示而非依赖人工构造幂次列（见 [[Deep-Learning-Study-Route|深度学习]]）。
+- **深度学习**：交替堆叠仿射变换和非线性激活，让模型从数据中学习特征表示，不必手工构造幂次列。

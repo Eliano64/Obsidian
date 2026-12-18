@@ -45,7 +45,7 @@ $$
 `Concat` 只是把 $h$ 个头的输出首尾拼成一条长向量，各子空间的信息仍然隔离在各自的列区间内。右乘 $\mathbf{W}_O$ 时，输出向量的每一维都由拼接长向量与 $\mathbf{W}_O$ 对应整列做点积，从而完成跨头信息融合。同时输入与输出形状保持同为 $N\times d_{\text{model}}$，可以直接衔接 [[Residual-Networks#残差连接|残差连接]] 与 [[Norm#LayerNorm|LayerNorm]]。
 
 > [!tip] 工程实现：用张量变换替代逐头循环与拼接
-> 逐头串行计算再拼接会触发 $h$ 次小矩阵核函数启动并重复读取输入 $\mathbf{X}$，难以跑满 GPU 并行算力。实际代码利用[[Array-Programming#张量缩并|分块矩阵乘法]]，把 $h$ 组权重横向合并为三张大矩阵 $\mathbf{W}_Q,\mathbf{W}_K\in\mathbb{R}^{d_{\text{model}}\times hd_k}$ 与 $\mathbf{W}_V\in\mathbb{R}^{d_{\text{model}}\times hd_v}$ 一次完成乘法，再经重塑与转置把头维拆至批次维并行算完全头注意力，最后逆向转置合并末两维等价实现 `Concat`。代码如下：
+> 逐头串行计算再拼接会触发 $h$ 次小矩阵核函数启动并重复读取输入 $\mathbf{X}$，难以跑满 GPU 并行算力。实际代码利用[[../drafts/Array-Programming#张量缩并|分块矩阵乘法]]，把 $h$ 组权重横向合并为三张大矩阵 $\mathbf{W}_Q,\mathbf{W}_K\in\mathbb{R}^{d_{\text{model}}\times hd_k}$ 与 $\mathbf{W}_V\in\mathbb{R}^{d_{\text{model}}\times hd_v}$ 一次完成乘法，再经重塑与转置把头维拆至批次维并行算完全头注意力，最后逆向转置合并末两维等价实现 `Concat`。代码如下：
 >
 > ```python
 > # 1. 合并投影：一次大矩阵乘替代 h 次独立投影，输出形状 (B, N, h * d_k)
@@ -54,7 +54,7 @@ $$
 > V = X @ W_V
 >
 > # 2. 拆头并转置为 (B, h, N, d_k)：先按内存连续次序切分尾维，再交换第 1、2 维
-> # 不可直接 reshape(B, h, N, d_k)，否则会把不同词元位置的特征混入同一头
+> # 不可直接 reshape(B, h, N, d_k)，否则会把不同信息元位置的特征混入同一头
 > Q = Q.reshape(B, N, h, d_k).transpose(1, 2)
 > K = K.reshape(B, N, h, d_k).transpose(1, 2)
 > V = V.reshape(B, N, h, d_v).transpose(1, 2)
@@ -67,18 +67,3 @@ $$
 > concat_out = attn_out.transpose(1, 2).reshape(B, N, h * d_v)
 > O = concat_out @ W_O                              # 输出形状回到 (B, N, d_model)
 > ```
-
-# KV 缓存压缩
-
-标准 MHA 中查询头数 $h_q$ 与键、值头数 $h_{kv}$ 相等。在大模型自回归 Decode 阶段，每生成 $1$ 个新词元（Token）都必须读出全部历史 [[Attention-In-Transformer#KV Cache|KV 缓存]]，使显存容量与访存带宽成为 [[../drafts/vLLM|推理服务]] 的核心瓶颈。现代架构通过共享或低秩压缩减少键值头数 $h_{kv}$：
-
-- **MQA（Multi-Query Attention）**：全部 $h_q$ 个查询头共用 $1$ 套键与值（$h_{kv} = 1$），KV 显存降至 $1/h_q$，但表现精度略有下降。
-- **GQA（Grouped-Query Attention）**：将查询头划为 $g$ 组共享 $g$ 套键值（$h_{kv}=g$，如 LLaMA-3、Qwen 采用），在精度接近 MHA 的同时将 KV 缓存压缩至 $g/h_q$。
-- **MLA（Multi-Head Latent Attention，DeepSeek-V2/V3）**：将隐状态低秩压缩为单一潜在向量缓存。推理期借助矩阵结合律将上投影吸收进查询投影矩阵与输出投影矩阵，无需在显存中展开完整键值矩阵，显著压低长序列 KV 占用。
-
-| 架构 | 查询头数 | KV 头数 / 缓存形式 | 单词元 KV 显存相对占比 |
-| --- | --- | --- | --- |
-| MHA | $h_q$ | $h_{kv} = h_q$ | $1$ |
-| GQA | $h_q$ | $h_{kv} = g$（$1 < g < h_q$） | $g / h_q$ |
-| MQA | $h_q$ | $h_{kv} = 1$ | $1 / h_q$ |
-| MLA | $h_q$ | 低秩潜向量缓存 | 远小于常规 GQA |

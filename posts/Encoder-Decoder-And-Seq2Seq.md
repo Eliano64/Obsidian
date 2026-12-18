@@ -10,9 +10,9 @@ katex: true
 
 # 编解码结构
 
-普通分类只需末状态输出单标签，序列标注则在每个输入位置对齐输出标签；而机器翻译、文本摘要等任务的目标句长度与词序均独立于源句，称为**序列到序列（Sequence-to-Sequence, Seq2Seq）**任务，需要一条独立的生成时间轴逐步决定每个目标词元（Token）与终止时机。
+普通分类只需末状态输出单标签，序列标注则在每个输入位置对齐输出标签；而机器翻译、文本摘要等任务的目标句长度与词序均独立于源句，称为**序列到序列（Sequence-to-Sequence, Seq2Seq）** 任务，需要一条独立的生成时间轴逐步决定每个目标信息元（Token）与终止时机。
 
-经典 Seq2Seq 架构拆为串联的两部分：记源句长度为 $T$，**编码器**读完整条源序列后将末状态 $\boldsymbol{h}_T^{\text{enc}}$ 作为定长**上下文向量 $\boldsymbol{c}$** 交给**解码器**。解码器将初始状态置为 $\boldsymbol{s}_0 = \boldsymbol{c}$，每步结合上一步目标词元 $y_{t-1}$ 与上一步状态 $\boldsymbol{s}_{t-1}$ 经循环单元 $f$ 更新当前状态 $\boldsymbol{s}_t$，再由输出矩阵 $\mathbf{W}$ 映射为词表得分经 Softmax 得到概率分布 $\boldsymbol{p}_t$：
+经典 Seq2Seq 架构拆为串联的两部分：记源句长度为 $T$，**编码器**读完整条源序列后将末状态 $\boldsymbol{h}_T^{\text{enc}}$ 作为定长**上下文向量 $\boldsymbol{c}$** 交给**解码器**。解码器将初始状态置为 $\boldsymbol{s}_0 = \boldsymbol{c}$，每步结合上一步目标信息元 $y_{t-1}$ 与上一步状态 $\boldsymbol{s}_{t-1}$ 经循环单元 $f$ 更新当前状态 $\boldsymbol{s}_t$，再由输出矩阵 $\mathbf{W}$ 映射为词表得分经 Softmax 得到概率分布 $\boldsymbol{p}_t$：
 
 $$
 \boldsymbol{c} = \boldsymbol{h}_T^{\text{enc}}, \qquad \boldsymbol{s}_0 = \boldsymbol{c}, \qquad \boldsymbol{s}_t = f(y_{t-1}, \boldsymbol{s}_{t-1}), \qquad \boldsymbol{p}_t = \operatorname{softmax}(\mathbf{W} \boldsymbol{s}_t)
@@ -25,7 +25,7 @@ $$
 自回归推理从起始标记 `<bos>` 启动，至生成结束标记 `<eos>` 或触达最大长度上限为止：
 
 1. 编码器读入完整源句计算上下文向量 $\boldsymbol{c}$，用于初始化解码器状态 $\boldsymbol{s}_0$。
-2. 以 `<bos>` 作为首步输入算出 $\boldsymbol{p}_1$，从中选出第 1 个目标词元 $y_1$。
+2. 以 `<bos>` 作为首步输入算出 $\boldsymbol{p}_1$，从中选出第 1 个目标信息元 $y_1$。
 3. 将 $y_1$ 送入下一步输入更新状态得出 $y_2$，如此逐词滚动直至输出 `<eos>`。
 
 解码每步可选取概率最大的**贪心策略**，或使用保留多条高分候选路径的**束搜索（Beam Search）**以减少局部误选，开放式文本生成则常采用带随机性的 [[Decoder-Workflow#输出采样|采样策略]]。

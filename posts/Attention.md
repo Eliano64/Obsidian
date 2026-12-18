@@ -40,7 +40,7 @@ $$
 \boldsymbol{c}_t = \sum_{i=1}^{n} \alpha_{t,i}\boldsymbol{h}_i
 $$
 
-最后把 $\boldsymbol{c}_t$ 与解码状态拼接，送输出层得到下一个词元（Token）的分布。
+最后把 $\boldsymbol{c}_t$ 与解码状态拼接，送输出层得到下一个信息元（Token）的分布。
 
 > [!note] 权重与词表概率
 > 注意力权重描述这一步给各个源位置的分配比例，词表分布由输出层给出。权重最大的位置不必然就是即将生成的那个词所对应的源词。
@@ -117,7 +117,7 @@ $$
 
 # 位置信息
 
-无掩码自注意力只比较向量之间的内容相似度，完全不感知词元先后位置：对输入序列矩阵 $\mathbf{X}$ 乘任意行置换矩阵 $\mathbf{P}$ 重排顺序时，输出各行向量只是对应一起重排、向量数值本身完全不变：
+无掩码自注意力只比较向量之间的内容相似度，完全不感知信息元先后位置：对输入序列矩阵 $\mathbf{X}$ 乘任意行置换矩阵 $\mathbf{P}$ 重排顺序时，输出各行向量只是对应一起重排、向量数值本身完全不变：
 
 $$
 \operatorname{SelfAttention}(\mathbf{P}\mathbf{X}) = \mathbf{P}\operatorname{SelfAttention}(\mathbf{X})

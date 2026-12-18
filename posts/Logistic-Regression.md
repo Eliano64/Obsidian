@@ -81,7 +81,7 @@ $$
 
 「线性层 + Softmax + 交叉熵」本质就是一个零隐藏层单层神经网络，也是现代深层分类网络末端的标准模块（更多模型体系见 [[Machine-Learning-Overview]]）。
 
-# 重复归一化陷阱
+# 重复归一化陷阱 %%考虑合并在 pytorch 里面讲%%
 
 PyTorch 的 `nn.CrossEntropyLoss` 内部默认接收未归一化 logits 并自动融合 `log_softmax` 与负对数似然 `NLLLoss`。若先手动加 `nn.Softmax(dim=-1)` 得到 $\boldsymbol{p}=(p_1,\dots,p_K)^{\top}\in(0,1)^K$，即使正确类完美预测 $p_c\to 1$、其余 $p_{j\ne c}\to 0$，二次归一化概率 $\tilde{p}_c$ 仍会被封顶：
 

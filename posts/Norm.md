@@ -52,19 +52,19 @@ $$
 \mu_i = \frac{1}{D}\sum_{j=1}^{D} x_{ij}, \qquad \sigma_i^2 = \frac{1}{D}\sum_{j=1}^{D}\left(x_{ij} - \mu_i\right)^2
 $$
 
-可学习参数 $\gamma_j,\beta_j$ 在样本间共享（形状 $[D]$）。LN 完全不依赖 batch 大小，训练与推理计算方式完全一致。对形状 $[B, T, D]$（$T$ 为序列长度）的序列张量，Transformer 沿最后一维 $D$ 对每个词元（Token）独立归一化，因此序列变长或尾部补齐（padding）不会污染有效位置的统计量；不过注意力和损失计算仍需显式掩码屏蔽填充位。
+可学习参数 $\gamma_j,\beta_j$ 在样本间共享（形状 $[D]$）。LN 完全不依赖 batch 大小，训练与推理计算方式完全一致。对形状 $[B, T, D]$（$T$ 为序列长度）的序列张量，Transformer 沿最后一维 $D$ 对每个信息元（Token）独立归一化，因此序列变长或尾部补齐（padding）不会污染有效位置的统计量；不过注意力和损失计算仍需显式掩码屏蔽填充位。
 
 ## RMSNorm
 
-**RMSNorm（均方根层归一化）** 是 LLaMA、Qwen、Mistral、DeepSeek 等现代大语言模型的默认归一化层。研究表明，LN 对深层训练稳定性的贡献主要源自**特征尺度的调整**而非减去均值的平移中心化。
+**RMSNorm（均方根层归一化）** 是现代大语言模型的默认归一化层。研究表明，LN 对深层训练稳定性的贡献主要源自**特征尺度的调整**而非减去均值的平移中心化。
 
-RMSNorm 因此省略均值计算与可学习平移参数 $\beta$，直接按单样本向量 $\boldsymbol{x}_i \in \mathbb{R}^D$ 的均方根缩放：
+RMSNorm 因此直接按单样本向量 $\boldsymbol{x}_i \in \mathbb{R}^D$ 的均方根缩放：
 
 $$
 \operatorname{RMS}(\boldsymbol{x}_i) = \sqrt{\frac{1}{D}\sum_{j=1}^{D} x_{ij}^2 + \epsilon}, \qquad y_{ij} = \gamma_j \frac{x_{ij}}{\operatorname{RMS}(\boldsymbol{x}_i)}
 $$
 
-省去一趟均值归约与减法后，访存次数减少且仿射参数减半；在受显存带宽限制的 GPU 上，RMSNorm 可带来约 10% 至 30% 的归一化算子加速，并保持与标准 LN 相近的收敛表现。
+省去一趟均值归约与减法后，访存次数减少且仿射参数减半，但仍保持与 LN 相近的收敛表现。
 
 ## GroupNorm
 
