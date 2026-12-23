@@ -260,7 +260,7 @@ def collate_fn(batch: list[tuple[torch.Tensor, int]]) -> tuple[torch.Tensor, tor
 
 `Optimizer`（如 `torch.optim.AdamW`）在构造时接收 `model.parameters()` 引用列表，并在内部维护一阶、二阶矩等状态（优化算法见 [[Gradient-Descent]]）。单步训练依次执行清空旧梯度、前向计算、计算损失、反向求导、梯度裁剪与参数更新。
 
-计算分类损失时，若先手动执行 `softmax` 再取对数，大数值易引发指数上溢，极小概率又会导致对数下溢。`nn.CrossEntropyLoss` 将两者融合并利用减去最大值的 LogSumExp 技巧保证数值稳定。因此它直接接收模型输出的未归一化 logits 与 `torch.long` 类别编号，切勿在输入前手动套用 `F.softmax`：
+计算分类损失时，若先手动执行 `softmax` 再取对数，大数值易引发指数上溢，极小概率又会导致对数下溢。`nn.CrossEntropyLoss` 将两者融合并利用减去最大值的 LogSumExp 技巧保证数值稳定，因此直接接收模型输出的未归一化 logits 与 `torch.long` 类别编号：
 
 ```python
 criterion = nn.CrossEntropyLoss()
@@ -271,12 +271,21 @@ for input_ids, pad_mask, labels in train_loader:
     input_ids, pad_mask, labels = input_ids.to(device), pad_mask.to(device), labels.to(device)
 
     optimizer.zero_grad(set_to_none=True)               # 置 None 比填 0 少一次显存写操作
-    logits = model(input_ids, pad_mask)                 # (B, C)
+    logits = model(input_ids, pad_mask)                 # (B, C)，C 为类别数
     loss = criterion(logits, labels)
     loss.backward()                                     # 梯度累加到各 param.grad
     torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
     optimizer.step()                                    # 原地更新参数
 ```
+
+> [!warning] 切勿在 CrossEntropyLoss 前重复套用 Softmax
+> `nn.CrossEntropyLoss` 内部已包含 $\operatorname{softmax}$。若模型末端先手动加了一层 `Softmax` 输出概率 $\boldsymbol{p} \in (0, 1)^C$，即使正确类别已趋近完美预测（$p_c \to 1$，其余 $p_{j \ne c} \to 0$），送入损失函数二次归一化后的概率 $\tilde{p}_c$ 仍会被封顶：
+>
+> $$
+> \tilde{p}_c = \frac{e^{1}}{e^{1} + (C - 1)e^{0}} = \frac{e}{e + C - 1}
+> $$
+>
+> 其中 $C$ 为类别数。以 $C = 10$ 为例，$\tilde{p}_c$ 最高不超过 $0.232$，损失无法降到 $-\ln 0.232 \approx 1.46$ 以下，反向传播还会多乘一层趋近于零的导数因子 $p_c(1 - p_c)$。训练期应直接向损失函数传入 logits，仅在推理需要读取概率时单独调用 `F.softmax`。
 
 当单卡显存放不下目标大批次时，可利用 `backward()` 的累加特性做**梯度累积**：每组开始前调用一次 `optimizer.zero_grad()`，组内逐批调用 `loss.backward()`，组末再调用 `optimizer.step()`。
 

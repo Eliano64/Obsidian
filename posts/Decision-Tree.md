@@ -24,7 +24,7 @@ katex: true
 
 ## 信息增益
 
-**熵（Entropy）** 度量当前节点 $D$ 内类别分布的不确定度。设类别总数为 $K$，第 $k$ 类样本占比为 $p_k$（约定 $0\log 0 = 0$）：
+**[[Logistic-Regression#信息熵|信息熵]]（Information Entropy）** 又称**熵**，用于度量当前节点 $D$ 内类别分布的不确定度。设类别总数为 $K$，第 $k$ 类样本占比为 $p_k$（约定 $0\log 0 = 0$）：
 
 $$
 H(D) = -\sum_{k=1}^{K} p_k \log_2 p_k
