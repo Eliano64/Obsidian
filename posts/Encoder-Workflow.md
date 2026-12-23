@@ -27,7 +27,7 @@ $$
 \mathbf{U}=\operatorname{LayerNorm}(\mathbf{X}^{(0)}+\mathbf{A})
 $$
 
-这里 $\mathbf{A}$ 为自注意力输出矩阵，$\mathbf{U}$ 为经 [[Residual-Networks|残差相加]] 与 [[Norm#LayerNorm|LayerNorm]] 归一化后的中间表示。
+这里 $\mathbf{A}$ 为自注意力输出矩阵，$\mathbf{U}$ 为经 [[Residual-Networks|残差相加]] 与 [[Normalization#LayerNorm|LayerNorm]] 归一化后的中间表示。
 
 > [!question] 为什么用 LayerNorm 而不是 BatchNorm
 > BatchNorm 需按样本对齐同一位置并跨批次统计均值方差，但文本长度不一且同位置不对应同一语义；LayerNorm 对单个信息元自身的 $d_{\text{model}}$ 个特征独立归一化，与批次内其他样本及序列长度无关。
@@ -104,7 +104,7 @@ $$
 
 [html-card height=880](../assets/encoder-layer-prenorm-slides.html)
 
-由于 Pre-Norm 的残差加法路径上不再做归一化，各子层输出逐层累加会使 $\mathbf{X}^{(L)}$ 的数值方差随层数 $L$ 持续增大。因此堆叠完 $L$ 层后，必须在编码器最终输出处额外增加一层 `LayerNorm`。深层模型常同时配合 [[Weight-Initialization-And-Variance#残差结构初始化|残差结构初始化]] 控制输出幅值增长。
+由于 Pre-Norm 的残差加法路径上不再做归一化，各子层输出逐层累加会使 $\mathbf{X}^{(L)}$ 的数值方差随层数 $L$ 持续增大。因此堆叠完 $L$ 层后，必须在编码器最终输出处额外增加一层 `LayerNorm`。深层模型常同时配合 [[Weight-Initialization#残差结构初始化|残差结构初始化]] 控制输出幅值增长。
 
 # 编码器输出
 

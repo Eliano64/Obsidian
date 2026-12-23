@@ -545,11 +545,11 @@ bool Spfa(const ALGraph *graph, int source, int dist[], int prev[]) {
 | Floyd    | 每对顶点间的最短路径  | 可有负权边，不能有负权回路     | 邻接矩阵     | $O(\lvert V\rvert^3)$                                             |
 | SPFA     | 带负权边的单源最短路径 | 可有负权边，可**检测**负权回路 | 邻接表      | 最坏 $O(\lvert V\rvert\lvert E\rvert)$                              |
 
-## 路径恢复
+# 路径恢复
 
 最短路径算法通常不只要求距离，还会要求具体路径。核心做法都是保存前驱或中转信息。
 
-### 单源最短路径
+## 单源最短路径
 
 BFS、Dijkstra、SPFA 常用 `prev[]`：
 
@@ -559,7 +559,7 @@ prev[v] = u
 
 表示当前最短路径上，`v` 的前一个顶点是 `u`。恢复路径时从终点反向追溯到源点，再逆序输出。
 
-### Floyd
+## Floyd
 
 Floyd 常用 `path[][]`：
 

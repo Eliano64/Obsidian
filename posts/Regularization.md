@@ -75,7 +75,7 @@ $$
 
 由于训练期已满足条件期望 $\mathbb{E}[\tilde{\boldsymbol{h}} \mid \boldsymbol{h}] = \boldsymbol{h}$，切换到评估与推理态时直接令 $\tilde{\boldsymbol{h}} = \boldsymbol{h}$ 恒等放行即可，无须再折算权重。反向传播直接复用前向缓存的同一掩码 $\boldsymbol{r}$，被置零的坐标当步梯度严格为 $0$。
 
-反向缩放虽维持了一阶期望守恒，但对第 $i$ 个坐标 $h_i$ 及其输出 $\tilde{h}_i$ 引入了条件方差 $\operatorname{Var}(\tilde{h}_i \mid h_i) = \frac{p}{1 - p}h_i^2$，使训练期二阶矩 $\mathbb{E}[\tilde{h}_i^2 \mid h_i] = \frac{1}{1 - p}h_i^2$ 高于评估期的 $h_i^2$。若将其置于 [[Norm#推理期统计量|BatchNorm]] 之前，BatchNorm 在训练期累积的滑动方差会系统性偏大，评估期关闭 Dropout 后便会产生激活尺度失配，故现代卷积主干内部通常不再混用两者。
+反向缩放虽维持了一阶期望守恒，但对第 $i$ 个坐标 $h_i$ 及其输出 $\tilde{h}_i$ 引入了条件方差 $\operatorname{Var}(\tilde{h}_i \mid h_i) = \frac{p}{1 - p}h_i^2$，使训练期二阶矩 $\mathbb{E}[\tilde{h}_i^2 \mid h_i] = \frac{1}{1 - p}h_i^2$ 高于评估期的 $h_i^2$。若将其置于 [[Normalization#推理期统计量|BatchNorm]] 之前，BatchNorm 在训练期累积的滑动方差会系统性偏大，评估期关闭 Dropout 后便会产生激活尺度失配，故现代卷积主干内部通常不再混用两者。
 
 丢弃率 $p$ 的取值取决于参数冗余度与语料重复遍历轮数。传统全连接隐藏层常取 $0.5$，多轮遍历的中小规模 Transformer 常在残差相加前与注意力权重上取 $0.1$。现代大语言模型预训练通常在海量语料上仅单轮（约 $1$ 个 epoch）遍历，样本规模极大以致几乎不会死记重复样本，主要矛盾是欠拟合而非过拟合。因此预训练阶段普遍设 $p = 0$ 以保留全部有效容量，正则化主要交由 AdamW 权重衰减与去重、配比等数据工程承担，仅在下游小样本多轮微调时按需重开 $0.05$ 至 $0.1$。
 

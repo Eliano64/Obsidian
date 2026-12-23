@@ -42,10 +42,10 @@ $$
 \mathbf{O}=\operatorname{Concat}(\operatorname{head}_1,\dots,\operatorname{head}_h)\mathbf{W}_O
 $$
 
-`Concat` 只是把 $h$ 个头的输出首尾拼成一条长向量，各子空间的信息仍然隔离在各自的列区间内。右乘 $\mathbf{W}_O$ 时，输出向量的每一维都由拼接长向量与 $\mathbf{W}_O$ 对应整列做点积，从而完成跨头信息融合。同时输入与输出形状保持同为 $N\times d_{\text{model}}$，可以直接衔接 [[Residual-Networks#残差连接|残差连接]] 与 [[Norm#LayerNorm|LayerNorm]]。
+`Concat` 只是把 $h$ 个头的输出首尾拼成一条长向量，各子空间的信息仍然隔离在各自的列区间内。右乘 $\mathbf{W}_O$ 时，输出向量的每一维都由拼接长向量与 $\mathbf{W}_O$ 对应整列做点积，从而完成跨头信息融合。同时输入与输出形状保持同为 $N\times d_{\text{model}}$，可以直接衔接 [[Residual-Networks#残差连接|残差连接]] 与 [[Normalization#LayerNorm|LayerNorm]]。
 
 > [!tip] 工程实现：用张量变换替代逐头循环与拼接
-> 逐头串行计算再拼接会触发 $h$ 次小矩阵核函数启动并重复读取输入 $\mathbf{X}$，难以跑满 GPU 并行算力。实际代码利用[[../drafts/Array-Programming#张量缩并|分块矩阵乘法]]，把 $h$ 组权重横向合并为三张大矩阵 $\mathbf{W}_Q,\mathbf{W}_K\in\mathbb{R}^{d_{\text{model}}\times hd_k}$ 与 $\mathbf{W}_V\in\mathbb{R}^{d_{\text{model}}\times hd_v}$ 一次完成乘法，再经重塑与转置把头维拆至批次维并行算完全头注意力，最后逆向转置合并末两维等价实现 `Concat`。代码如下：
+> 逐头串行计算再拼接会触发 $h$ 次小矩阵核函数启动并重复读取输入 $\mathbf{X}$，难以跑满 GPU 并行算力。实际代码利用[[Array-Programming#张量缩并|分块矩阵乘法]]，把 $h$ 组权重横向合并为三张大矩阵 $\mathbf{W}_Q,\mathbf{W}_K\in\mathbb{R}^{d_{\text{model}}\times hd_k}$ 与 $\mathbf{W}_V\in\mathbb{R}^{d_{\text{model}}\times hd_v}$ 一次完成乘法，再经重塑与转置把头维拆至批次维并行算完全头注意力，最后逆向转置合并末两维等价实现 `Concat`。代码如下：
 >
 > ```python
 > # 1. 合并投影：一次大矩阵乘替代 h 次独立投影，输出形状 (B, N, h * d_k)

@@ -96,7 +96,7 @@ $$
 \operatorname{LeakyReLU}(x) = \begin{cases} x, & x > 0 \\ \alpha x, & x \le 0 \end{cases}
 $$
 
-负半轴恒保留非零斜率 $\alpha$，避免局部算子截断梯度；对称零均值预激活通过后二阶矩缩放倍数为 $(1+\alpha^2)/2$，对应权重初始化方差修正为 $2/((1+\alpha^2)\,\text{fan\_in})$（其中 $\text{fan\_in}$ 为单单元输入个数，见 [[Weight-Initialization-And-Variance]]）。
+负半轴恒保留非零斜率 $\alpha$，避免局部算子截断梯度；对称零均值预激活通过后二阶矩缩放倍数为 $(1+\alpha^2)/2$，对应权重初始化方差修正为 $2/((1+\alpha^2)\,\text{fan\_in})$（其中 $\text{fan\_in}$ 为单单元输入个数，见 [[Weight-Initialization]]）。
 
 ![Leaky ReLU（α = 0.01）与导数：负半轴斜率很小|649](../assets/activation-leaky-relu.svg)
 

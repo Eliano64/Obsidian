@@ -92,4 +92,4 @@ $$
 \boldsymbol{g} \leftarrow \frac{c}{\lVert \boldsymbol{g} \rVert_2} \, \boldsymbol{g} \qquad (\text{当 } \lVert \boldsymbol{g} \rVert_2 > c)
 $$
 
-- **梯度消失**：连乘小于 1 的局部因子导致深层梯度信号趋零，裁剪对此无能为力，必须从结构与尺度源头解决，详见 [[Weight-Initialization-And-Variance]]、[[Activation-Function-Comparison]] 与 [[Norm]]。注意零梯度既可能对应极小值，也可能是鞍点或平坦高原，判断收敛应观察损失曲线与验证指标，不可仅看梯度范数。
+- **梯度消失**：连乘小于 1 的局部因子导致深层梯度信号趋零，裁剪对此无能为力，必须从结构与尺度源头解决，详见 [[Weight-Initialization]]、[[Activation-Function-Comparison]] 与 [[Normalization]]。注意零梯度既可能对应极小值，也可能是鞍点或平坦高原，判断收敛应观察损失曲线与验证指标，不可仅看梯度范数。

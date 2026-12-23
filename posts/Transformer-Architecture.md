@@ -16,12 +16,12 @@ katex: true
 
 现代主流大语言模型在五个核心部件上完成了系统升级：
 
-| 部件       | 原始 Transformer（2017）  | 现代大语言模型主流配置                                                                                       |
-| -------- | --------------------- | ------------------------------------------------------------------------------------------------- |
-| 宏观架构     | Encoder-Decoder       | [[Large-Language-Models#为什么 Decoder-Only 胜出？\|Decoder-Only]]                                      |
-| 归一化位置    | Post-Norm + LayerNorm | [[Encoder-Workflow#Norm\|Pre-Norm]] + [[Norm#RMSNorm]]                                            |
-| 位置编码     | 输入端相加正弦编码             | [[Position-Encoding#旋转位置编码\|旋转位置编码（RoPE）]]                                                        |
-| 前馈网络     | 两矩阵 + ReLU            | [[Encoder-Workflow#前馈网络子层\|三矩阵SwiGLU]]                                                   |
+| 部件       | 原始 Transformer（2017）  | 现代大语言模型主流配置                                                                             |
+| -------- | --------------------- | --------------------------------------------------------------------------------------- |
+| 宏观架构     | Encoder-Decoder       | [[Large-Language-Models#为什么 Decoder-Only 胜出？\|Decoder-Only]]                            |
+| 归一化位置    | Post-Norm + LayerNorm | [[Encoder-Workflow#Norm\|Pre-Norm]] + [[Normalization#RMSNorm]]                         |
+| 位置编码     | 输入端相加正弦编码             | [[Position-Encoding#旋转位置编码\|旋转位置编码（RoPE）]]                                              |
+| 前馈网络     | 两矩阵 + ReLU            | [[Encoder-Workflow#前馈网络子层\|三矩阵SwiGLU]]                                                  |
 | 注意力缓存与内核 | 标准 MHA + 朴素显存读写       | [[Multi-Head-Attention#KV 缓存压缩\|GQA 与 MLA]]、[[Attention-In-Transformer#FlashAttention]] |
 
 网络结构也改为 [[Large-Language-Models#Decoder-Only 架构|Decoder-Only]] :

@@ -1,5 +1,5 @@
 ---
-title: Weight Initialization And Variance
+title: Weight Initialization
 tags:
   - DeepLearning
 categories:
@@ -16,7 +16,7 @@ katex: true
 2. **维持前向方差**：信号逐层传递时不呈指数膨胀或衰减至零。
 3. **稳定反向梯度**：误差连乘时不出现剧烈爆炸或归零。
 
-训练开始后的分布漂移不归初始化控制，相关机制见 [[Norm]]。
+训练开始后的分布漂移不归初始化控制，相关机制见 [[Normalization]]。
 
 # 对称性
 
@@ -62,7 +62,7 @@ $$
 
 ## Xavier 初始化
 
-记 $w$ 为权重矩阵中的单个标量元素。**Xavier 初始化**在满足激活函数于原点附近近似线性（如 tanh）的前提下，折中前向方差守恒（$1/\text{fan\_in}$）与反向梯度方差守恒（$1/\text{fan\_out}$）（见 [Glorot 与 Bengio](https://proceedings.mlr.press/v9/glorot10a.html)）：
+记 $w$ 为权重矩阵中的单个标量元素。**Xavier 初始化**在满足激活函数于原点附近近似线性（如 tanh）的前提下，折中前向方差守恒（$1/\text{fan\_in}$）与反向梯度方差守恒（$1/\text{fan\_out}$）：
 
 $$
 \operatorname{Var}(w) = \frac{2}{\text{fan\_in} + \text{fan\_out}}
@@ -72,7 +72,7 @@ Sigmoid 虽然非零中心且原点斜率为 $0.25$，但因与 tanh 同属有�
 
 ## He 初始化
 
-**He 初始化**针对 ReLU 截断负半轴引起的二阶矩减半修正权重尺度（见 [He 等](https://arxiv.org/abs/1502.01852)）。设输入层预激活 $z$ 零均值对称、方差为 $q$，经 ReLU 后激活 $a_j$ 满足 $\mathbb{E}[a_j^2] = q/2$，则下一层预激活 $z' = \sum_{j=1}^{\text{fan\_in}} w_j a_j$ 的方差为 $\text{fan\_in} \cdot \operatorname{Var}(w) \cdot \frac{q}{2}$。令其等于 $q$ 即得：
+**He 初始化**针对 ReLU 截断负半轴引起的二阶矩减半修正权重尺度。设输入层预激活 $z$ 零均值对称、方差为 $q$，经 ReLU 后激活 $a_j$ 满足 $\mathbb{E}[a_j^2] = q/2$，则下一层预激活 $z' = \sum_{j=1}^{\text{fan\_in}} w_j a_j$ 的方差为 $\text{fan\_in} \cdot \operatorname{Var}(w) \cdot \frac{q}{2}$。令其等于 $q$ 即得：
 
 $$
 \operatorname{Var}(w) = \frac{2}{\text{fan\_in}}
@@ -82,7 +82,7 @@ $$
 
 # 框架默认行为
 
-PyTorch 中 `nn.Linear` 在构造时默认从 $[-1/\sqrt{\text{fan\_in}}, 1/\sqrt{\text{fan\_in}}]$ 均匀分布采样权重（见 [nn.Linear 文档](https://pytorch.org/docs/stable/generated/torch.nn.Linear.html)），方差为 $\frac{1}{3\,\text{fan\_in}}$，标准差仅为标准 He 初始化的 $1/\sqrt{6} \approx 0.408$。中等深度配合归一化层时默认尺度通常可训，纯 ReLU 深层网络建议显式初始化：
+PyTorch 中 `nn.Linear` 在构造时默认从 $[-1/\sqrt{\text{fan\_in}}, 1/\sqrt{\text{fan\_in}}]$ 均匀分布采样权重，方差为 $\frac{1}{3\,\text{fan\_in}}$，标准差仅为标准 He 初始化的 $1/\sqrt{6} \approx 0.408$。中等深度配合归一化层时默认尺度通常可训，纯 ReLU 深层网络建议显式初始化：
 
 ```python
 import torch

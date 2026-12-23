@@ -26,7 +26,7 @@ katex: true
 
 # 残差连接
 
-记当前残差块的输入张量为 $\boldsymbol{x}$。残差网络不再要求中间堆叠的卷积层直接拟合完整目标映射 $\mathcal{H}(\boldsymbol{x})$，而是引出一条旁路**捷径连接（Shortcut Connection）**把输入 $\boldsymbol{x}$ 原样送到块尾，让中间分支只需拟合目标与输入之间的差值（即**残差**）$\mathcal{F}(\boldsymbol{x}) = \mathcal{H}(\boldsymbol{x}) - \boldsymbol{x}$（分支内卷积常规搭配 [[Norm#BatchNorm|BatchNorm]] 稳定激活尺度）。经典残差块在两路逐元素相加得到 $\boldsymbol{z}$ 后接 $\operatorname{ReLU}$ 输出 $\boldsymbol{y}$：
+记当前残差块的输入张量为 $\boldsymbol{x}$。残差网络不再要求中间堆叠的卷积层直接拟合完整目标映射 $\mathcal{H}(\boldsymbol{x})$，而是引出一条旁路**捷径连接（Shortcut Connection）**把输入 $\boldsymbol{x}$ 原样送到块尾，让中间分支只需拟合目标与输入之间的差值（即**残差**）$\mathcal{F}(\boldsymbol{x}) = \mathcal{H}(\boldsymbol{x}) - \boldsymbol{x}$（分支内卷积常规搭配 [[Normalization#BatchNorm|BatchNorm]] 稳定激活尺度）。经典残差块在两路逐元素相加得到 $\boldsymbol{z}$ 后接 $\operatorname{ReLU}$ 输出 $\boldsymbol{y}$：
 
 $$
 \boldsymbol{z} = \boldsymbol{x} + \mathcal{F}(\boldsymbol{x}), \qquad \boldsymbol{y} = \operatorname{ReLU}(\boldsymbol{z})
