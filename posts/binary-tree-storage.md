@@ -1,9 +1,10 @@
 ---
-title: Binary Tree Storage 
+title: Binary Tree Storage
 tags:
+  - Tree
 categories:
   - Data Structure & Algorithm
-date: 2026-06-27 18:39:00 
+date: 2026-06-27 18:39:00
 katex: true
 ---
 # 顺序存储

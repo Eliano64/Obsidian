@@ -1,9 +1,10 @@
 ---
-title: Binary Tree Traversal 
+title: Binary Tree Traversal
 tags:
+  - Tree
 categories:
   - Data Structure & Algorithm
-date: 2026-06-27 18:40:00 
+date: 2026-06-27 18:40:00
 katex: true
 ---
 
